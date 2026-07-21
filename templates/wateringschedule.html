@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+
+{% block title %}Watering Schedule{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wateringschedule.css') }}">
+{% endblock %}
+
+{% block header_welcome %}
+<h1>Watering Schedule <span style="font-size: 0.9em; vertical-align: middle;">🌿</span></h1>
+<p>Stay on top of your plants' watering needs.</p>
+{% endblock %}
+
+{% block content %}
+<!-- SUMMARY CARDS ROW (MATCHING IMAGE 1) -->
+<section class="stats-container">
+    <!-- Card 1: Due Today -->
+    <div class="stats-card due-today">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Due Today</span>
+            <span class="stats-value">{{ stats.due_today }}</span>
+            <span class="stats-sub">Plants to water</span>
+        </div>
+    </div>
+    
+    <!-- Card 2: Due This Week -->
+    <div class="stats-card due-week">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Due This Week</span>
+            <span class="stats-value">{{ stats.due_week }}</span>
+            <span class="stats-sub">Plants to water</span>
+        </div>
+    </div>
+    
+    <!-- Card 3: Next to Water -->
+    <div class="stats-card next-water">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Next to Water</span>
+            <span class="stats-value">{{ stats.next_plant }}</span>
+            <span class="stats-sub">{{ stats.next_date }}</span>
+        </div>
+    </div>
+    
+    <!-- Card 4: Completed Today -->
+    <div class="stats-card completed-today">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Completed Today</span>
+            <span class="stats-value">{{ stats.completed_today }}</span>
+            <span class="stats-sub">Well done!</span>
+        </div>
+    </div>
+</section>
+
+<!-- SCHEDULE MAIN CONTAINER -->
+<section class="schedule-tabs-container">
+    <!-- TABS AND ACTIONS HEADER BAR -->
+    <div class="schedule-tabs">
+        <div class="tabs-left">
+            <button class="tab-btn active" data-tab="tab-today">Today</button>
+            <button class="tab-btn" data-tab="tab-week">This Week</button>
+            <button class="tab-btn" data-tab="tab-upcoming">Upcoming</button>
+        </div>
+        
+        <div class="table-actions" style="position: relative;">
+            <button class="btn-filter-action" id="watering-filter-btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg> 
+                Filter
+            </button>
+
+            <!-- Filter Dropdown Panel -->
+            <div class="filter-dropdown-panel" id="watering-filter-panel">
+                <div class="filter-panel-header">
+                    <span>Filter Schedule</span>
+                    <button class="filter-panel-close" id="filter-panel-close">&times;</button>
+                </div>
+                <div class="filter-group">
+                    <label>Location</label>
+                    <select id="filter-location-select" class="filter-input">
+                        <option value="all">All Locations</option>
+                        <option value="Indoor">Indoor</option>
+                        <option value="Outdoor">Outdoor</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="filter-status-select" class="filter-input">
+                        <option value="all">All Statuses</option>
+                        <option value="due">Due / Pending</option>
+                        <option value="watered">Watered Today</option>
+                    </select>
+                </div>
+                <div class="filter-panel-footer">
+                    <button class="btn-reset-filters" id="btn-reset-filters">Clear Filters</button>
+                </div>
+            </div>
+
+            <select class="select-filter-action" id="watering-sort-select">
+                <option value="next_date">Sort by: Next Watering</option>
+                <option value="name">Sort by: Name</option>
+                <option value="frequency">Sort by: Frequency</option>
+                <option value="location">Sort by: Location</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- TAB 1: TODAY (ALL SCHEDULE GROUPS AS IN IMAGE 1) -->
+    <div class="tab-content active" id="tab-today">
+        <!-- GROUP 1: DUE TODAY -->
+        <div class="schedule-group">
+            <h4 class="schedule-group-title title-today">Due Today – {{ header_date_str }}</h4>
+            <div class="bloom-table-wrapper">
+                <table class="bloom-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Location</th>
+                            <th>Last Watered</th>
+                            <th>Frequency</th>
+                            <th>Next Watering</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plant in today_tasks %}
+                        <tr data-plant-name="{{ plant.plant_name }}" 
+                            data-location="{{ plant.location or 'Indoor' }}" 
+                            data-frequency="{{ plant.watering_frequency }}" 
+                            data-next-date="{{ plant.next_watering_date }}" 
+                            data-status="{% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}watered{% else %}due{% endif %}">
+                            <td class="table-plant-cell">
+                                <img class="table-plant-img" 
+                                     src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
+                                     alt="{{ plant.plant_name }}"
+                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                <div>
+                                    <div class="table-plant-name">{{ plant.plant_name }}</div>
+                                    <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
+                                </div>
+                            </td>
+                            <td>{{ plant.location or 'Indoor' }}</td>
+                            <td class="last-watered-val">
+                                {{ plant.last_watered_date | format_date }}
+                                <span class="date-subtext">{{ plant.last_watered_date | relative_date }}</span>
+                            </td>
+                            <td>Every {{ plant.watering_frequency }} days</td>
+                            <td>
+                                <span class="next-date-main today">Today</span>
+                                <span class="date-subtext">{{ plant.next_watering_date | format_date }}</span>
+                            </td>
+                            <td>
+                                {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                <span class="status-pill today">💧 Watered Today</span>
+                                {% else %}
+                                <span class="status-pill today">💧 Due Today</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                    <button class="btn-watered-action" disabled>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Watered
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-mark-watered-action water-action-trigger" data-id="{{ plant.plant_id }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Water
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn-more-actions" title="More options">⋮</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6B7280; padding: 24px;">
+                                No plants due for watering today! ☀️
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- GROUP 2: DUE THIS WEEK -->
+        <div class="schedule-group">
+            <h4 class="schedule-group-title title-week">Due This Week</h4>
+            <div class="bloom-table-wrapper">
+                <table class="bloom-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Location</th>
+                            <th>Last Watered</th>
+                            <th>Frequency</th>
+                            <th>Next Watering</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plant in week_tasks %}
+                        <tr data-plant-name="{{ plant.plant_name }}" 
+                            data-location="{{ plant.location or 'Indoor' }}" 
+                            data-frequency="{{ plant.watering_frequency }}" 
+                            data-next-date="{{ plant.next_watering_date }}" 
+                            data-status="{% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}watered{% else %}due{% endif %}">
+                            <td class="table-plant-cell">
+                                <img class="table-plant-img" 
+                                     src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
+                                     alt="{{ plant.plant_name }}"
+                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                <div>
+                                    <div class="table-plant-name">{{ plant.plant_name }}</div>
+                                    <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
+                                </div>
+                            </td>
+                            <td>{{ plant.location or 'Indoor' }}</td>
+                            <td class="last-watered-val">
+                                {{ plant.last_watered_date | format_date }}
+                                <span class="date-subtext">{{ plant.last_watered_date | relative_date }}</span>
+                            </td>
+                            <td>Every {{ plant.watering_frequency }} days</td>
+                            <td>
+                                <span class="next-date-main week">{{ plant.next_watering_date | relative_date }}</span>
+                                <span class="date-subtext">{{ plant.next_watering_date | format_date }}</span>
+                            </td>
+                            <td>
+                                {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                <span class="status-pill today">💧 Watered Today</span>
+                                {% else %}
+                                <span class="status-pill week">💧 {{ plant.next_watering_date | relative_date }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                    <button class="btn-watered-action" disabled>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Watered
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-mark-watered-action water-action-trigger" data-id="{{ plant.plant_id }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Mark as Watered
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn-more-actions" title="More options">⋮</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6B7280; padding: 24px;">
+                                No plants due for watering this week! ☀️
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- GROUP 3: UPCOMING -->
+        <div class="schedule-group">
+            <h4 class="schedule-group-title title-upcoming">Upcoming</h4>
+            <div class="bloom-table-wrapper">
+                <table class="bloom-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Location</th>
+                            <th>Last Watered</th>
+                            <th>Frequency</th>
+                            <th>Next Watering</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plant in upcoming_tasks %}
+                        <tr data-plant-name="{{ plant.plant_name }}" 
+                            data-location="{{ plant.location or 'Indoor' }}" 
+                            data-frequency="{{ plant.watering_frequency }}" 
+                            data-next-date="{{ plant.next_watering_date }}" 
+                            data-status="{% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}watered{% else %}due{% endif %}">
+                            <td class="table-plant-cell">
+                                <img class="table-plant-img" 
+                                     src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
+                                     alt="{{ plant.plant_name }}"
+                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                <div>
+                                    <div class="table-plant-name">{{ plant.plant_name }}</div>
+                                    <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
+                                </div>
+                            </td>
+                            <td>{{ plant.location or 'Indoor' }}</td>
+                            <td class="last-watered-val">
+                                {{ plant.last_watered_date | format_date }}
+                                <span class="date-subtext">{{ plant.last_watered_date | relative_date }}</span>
+                            </td>
+                            <td>Every {{ plant.watering_frequency }} days</td>
+                            <td>
+                                <span style="font-weight: 600; color: #4B5563;">{{ plant.next_watering_date | format_date }}</span>
+                                <span class="date-subtext">{{ plant.next_watering_date | relative_date }}</span>
+                            </td>
+                            <td>
+                                {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                <span class="status-pill today">💧 Watered Today</span>
+                                {% else %}
+                                <span class="status-pill upcoming">Due in {{ plant.next_watering_date | relative_date }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                    <button class="btn-watered-action" disabled>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Watered
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-mark-watered-action water-action-trigger" data-id="{{ plant.plant_id }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Mark as Watered
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn-more-actions" title="More options">⋮</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6B7280; padding: 24px;">
+                                No upcoming watering tasks.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: THIS WEEK ONLY -->
+    <div class="tab-content" id="tab-week">
+        <div class="schedule-group">
+            <h4 class="schedule-group-title title-week">Due This Week</h4>
+            <div class="bloom-table-wrapper">
+                <table class="bloom-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Location</th>
+                            <th>Last Watered</th>
+                            <th>Frequency</th>
+                            <th>Next Watering</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plant in week_tasks %}
+                        <tr data-plant-name="{{ plant.plant_name }}" 
+                            data-location="{{ plant.location or 'Indoor' }}" 
+                            data-frequency="{{ plant.watering_frequency }}" 
+                            data-next-date="{{ plant.next_watering_date }}" 
+                            data-status="{% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}watered{% else %}due{% endif %}">
+                            <td class="table-plant-cell">
+                                <img class="table-plant-img" 
+                                     src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
+                                     alt="{{ plant.plant_name }}"
+                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                <div>
+                                    <div class="table-plant-name">{{ plant.plant_name }}</div>
+                                    <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
+                                </div>
+                            </td>
+                            <td>{{ plant.location or 'Indoor' }}</td>
+                            <td class="last-watered-val">
+                                {{ plant.last_watered_date | format_date }}
+                                <span class="date-subtext">{{ plant.last_watered_date | relative_date }}</span>
+                            </td>
+                            <td>Every {{ plant.watering_frequency }} days</td>
+                            <td>
+                                <span class="next-date-main week">{{ plant.next_watering_date | relative_date }}</span>
+                                <span class="date-subtext">{{ plant.next_watering_date | format_date }}</span>
+                            </td>
+                            <td>
+                                {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                <span class="status-pill today">💧 Watered Today</span>
+                                {% else %}
+                                <span class="status-pill week">💧 {{ plant.next_watering_date | relative_date }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                    <button class="btn-watered-action" disabled>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Watered
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-mark-watered-action water-action-trigger" data-id="{{ plant.plant_id }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Mark as Watered
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn-more-actions" title="More options">⋮</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6B7280; padding: 24px;">
+                                No plants due for watering this week! ☀️
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: UPCOMING ONLY -->
+    <div class="tab-content" id="tab-upcoming">
+        <div class="schedule-group">
+            <h4 class="schedule-group-title title-upcoming">Upcoming Tasks</h4>
+            <div class="bloom-table-wrapper">
+                <table class="bloom-table">
+                    <thead>
+                        <tr>
+                            <th>Plant</th>
+                            <th>Location</th>
+                            <th>Last Watered</th>
+                            <th>Frequency</th>
+                            <th>Next Watering</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plant in upcoming_tasks %}
+                        <tr data-plant-name="{{ plant.plant_name }}" 
+                            data-location="{{ plant.location or 'Indoor' }}" 
+                            data-frequency="{{ plant.watering_frequency }}" 
+                            data-next-date="{{ plant.next_watering_date }}" 
+                            data-status="{% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}watered{% else %}due{% endif %}">
+                            <td class="table-plant-cell">
+                                <img class="table-plant-img" 
+                                     src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
+                                     alt="{{ plant.plant_name }}"
+                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                <div>
+                                    <div class="table-plant-name">{{ plant.plant_name }}</div>
+                                    <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
+                                </div>
+                            </td>
+                            <td>{{ plant.location or 'Indoor' }}</td>
+                            <td class="last-watered-val">
+                                {{ plant.last_watered_date | format_date }}
+                                <span class="date-subtext">{{ plant.last_watered_date | relative_date }}</span>
+                            </td>
+                            <td>Every {{ plant.watering_frequency }} days</td>
+                            <td>
+                                <span style="font-weight: 600; color: #4B5563;">{{ plant.next_watering_date | format_date }}</span>
+                                <span class="date-subtext">{{ plant.next_watering_date | relative_date }}</span>
+                            </td>
+                            <td>
+                                {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                <span class="status-pill today">💧 Watered Today</span>
+                                {% else %}
+                                <span class="status-pill upcoming">Due in {{ plant.next_watering_date | relative_date }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if plant.last_watered_date == datetime_today.strftime('%Y-%m-%d') %}
+                                    <button class="btn-watered-action" disabled>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Watered
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-mark-watered-action water-action-trigger" data-id="{{ plant.plant_id }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                        </svg>
+                                        Mark as Watered
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn-more-actions" title="More options">⋮</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6B7280; padding: 24px;">
+                                No upcoming watering tasks.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- BOTTOM BANNER: WATERING TIP -->
+<div class="watering-tip-card">
+    <div class="tip-left">
+        <div class="tip-icon-badge">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
+            </svg>
+        </div>
+        <div>
+            <h3 class="tip-title">Watering Tip</h3>
+            <p class="tip-text">Water your plants early in the morning for best absorption and healthier growth.</p>
+        </div>
+    </div>
+    <svg class="tip-illustration" viewBox="0 0 100 60" fill="none">
+        <!-- Watering can -->
+        <path d="M15 35 C15 25 35 25 35 35 L35 48 C35 52 15 52 15 48 Z" fill="#60A5FA"/>
+        <path d="M35 30 L55 20 L58 22 L35 34 Z" fill="#3B82F6"/>
+        <circle cx="58" cy="21" r="3" fill="#60A5FA"/>
+        <path d="M15 32 C8 32 8 45 15 45" stroke="#3B82F6" stroke-width="3" fill="none"/>
+        <!-- Potted Plant -->
+        <path d="M70 40 L73 52 L87 52 L90 40 Z" fill="#D97706"/>
+        <path d="M68 38 L92 38 L90 42 L70 42 Z" fill="#B45309"/>
+        <!-- Plant Leaves -->
+        <path d="M80 38 C75 25 65 28 72 38" fill="#22C55E"/>
+        <path d="M80 38 C85 22 95 26 88 38" fill="#16A34A"/>
+        <path d="M80 38 C78 20 82 20 80 38" fill="#4ADE80"/>
+    </svg>
+</div>
+
+<!-- PAGE FOOTER -->
+<footer class="schedule-footer">
+    <div>© 2026 Bloom Space. All rights reserved.</div>
+    <div style="font-weight: 500;">Grow green, live serene. 🌿</div>
+</footer>
+
+<!-- INTERACTIVE TAB, FILTER & SORT SCRIPT -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. FILTER DROPDOWN TOGGLE
+    const filterBtn = document.getElementById('watering-filter-btn');
+    const filterPanel = document.getElementById('watering-filter-panel');
+    const filterCloseBtn = document.getElementById('filter-panel-close');
+    const locSelect = document.getElementById('filter-location-select');
+    const statusSelect = document.getElementById('filter-status-select');
+    const resetBtn = document.getElementById('btn-reset-filters');
+    const sortSelect = document.getElementById('watering-sort-select');
+
+    if (filterBtn && filterPanel) {
+        filterBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            filterPanel.classList.toggle('show');
+        });
+        if (filterCloseBtn) {
+            filterCloseBtn.addEventListener('click', () => filterPanel.classList.remove('show'));
+        }
+        document.addEventListener('click', (e) => {
+            if (!filterPanel.contains(e.target) && e.target !== filterBtn) {
+                filterPanel.classList.remove('show');
+            }
+        });
+    }
+
+    // 2. LIVE FILTERING LOGIC
+    function applyFilters() {
+        const selectedLoc = locSelect ? locSelect.value : 'all';
+        const selectedStatus = statusSelect ? statusSelect.value : 'all';
+
+        const rows = document.querySelectorAll('.bloom-table tbody tr');
+        rows.forEach(row => {
+            if (!row.hasAttribute('data-plant-name')) return;
+            
+            const rowLoc = row.getAttribute('data-location') || 'Indoor';
+            const rowStatus = row.getAttribute('data-status') || 'due';
+
+            const matchLoc = (selectedLoc === 'all' || rowLoc === selectedLoc);
+            const matchStatus = (selectedStatus === 'all' || rowStatus === selectedStatus);
+
+            if (matchLoc && matchStatus) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    if (locSelect) locSelect.addEventListener('change', applyFilters);
+    if (statusSelect) statusSelect.addEventListener('change', applyFilters);
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            if (locSelect) locSelect.value = 'all';
+            if (statusSelect) statusSelect.value = 'all';
+            applyFilters();
+        });
+    }
+
+    // 3. DYNAMIC SORTING LOGIC
+    if (sortSelect) {
+        sortSelect.addEventListener('change', () => {
+            const sortBy = sortSelect.value;
+            const tbodies = document.querySelectorAll('.bloom-table tbody');
+
+            tbodies.forEach(tbody => {
+                const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.hasAttribute('data-plant-name'));
+                if (rows.length === 0) return;
+
+                rows.sort((a, b) => {
+                    if (sortBy === 'name') {
+                        return a.getAttribute('data-plant-name').localeCompare(b.getAttribute('data-plant-name'));
+                    } else if (sortBy === 'frequency') {
+                        return parseInt(a.getAttribute('data-frequency') || 0) - parseInt(b.getAttribute('data-frequency') || 0);
+                    } else if (sortBy === 'location') {
+                        return (a.getAttribute('data-location') || '').localeCompare(b.getAttribute('data-location') || '');
+                    } else {
+                        // Default: next_date
+                        return (a.getAttribute('data-next-date') || '').localeCompare(b.getAttribute('data-next-date') || '');
+                    }
+                });
+
+                rows.forEach(r => tbody.appendChild(r));
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

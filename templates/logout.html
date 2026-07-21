@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Logout Confirmation{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/logout.css') }}">
+{% endblock %}
+
+{% block content %}
+<section style="display: flex; align-items: center; justify-content: center; min-height: 70vh;">
+    <div class="dashboard-card" style="width: 100%; max-width: 480px; text-align: center; padding: 40px; box-shadow: var(--shadow-lg);">
+        <div class="logout-box">
+            <!-- Sleek door exit graphic inside green circle -->
+            <div class="logout-icon-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+            
+            <h2 class="logout-title">Log out from Bloom Space?</h2>
+            <p class="logout-desc">You will need to log in again to access your account and your plant data.</p>
+            
+            <form action="{{ url_for('logout_confirm') }}" method="POST" style="display:flex; flex-direction:column; gap:12px;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-primary" style="justify-content:center; padding: 12px; font-size:15px; font-weight:700;">
+                    🚪 Yes, Log Out
+                </button>
+                <button type="button" class="btn-secondary" onclick="window.history.back()" style="padding: 12px; font-size:15px; font-weight:700;">
+                    Cancel
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

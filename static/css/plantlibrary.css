@@ -1,0 +1,191 @@
+/* --- PLANT LIBRARY --- */
+.library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+    margin-top: 24px;
+}
+
+.library-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    transition: all var(--transition-fast);
+}
+
+.library-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+}
+
+.library-img-wrapper {
+    position: relative;
+    width: 100%;
+    height: 140px;
+    background-color: var(--bg-main);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.library-img {
+    max-height: 110px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.difficulty-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+}
+
+.difficulty-badge.easy {
+    background-color: var(--status-healthy-bg);
+    color: var(--status-healthy);
+}
+.difficulty-badge.moderate {
+    background-color: var(--status-new-bg);
+    color: var(--status-new);
+}
+.difficulty-badge.hard {
+    background-color: var(--status-attention-bg);
+    color: var(--status-attention);
+}
+
+.library-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.library-botanical {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+
+.library-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.library-detail-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.library-detail-item svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.library-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 20px;
+    background-color: transparent;
+    border: 1.5px solid var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: all var(--transition-fast);
+}
+
+.library-btn:hover {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.library-banner {
+    margin-top: 32px;
+    background-color: var(--primary-xlight);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.banner-text h3 {
+    color: var(--primary);
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.banner-text p {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Request Plant CTA modal logic (just standard button/modal triggers) */
+
+/* Tab content visibility */
+.tab-content {
+    display: none;
+}
+.tab-content.active {
+    display: block;
+}
+
+/* Tab buttons styling */
+.schedule-tabs .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.schedule-tabs .tab-btn:hover {
+    background-color: var(--bg-main);
+}
+
+.schedule-tabs .tab-btn.active {
+    background-color: var(--primary-xlight);
+    color: var(--primary);
+}
+
+/* Vote progress dots */
+.vote-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--border-color);
+    display: inline-block;
+}
+.vote-dot.filled {
+    background-color: var(--primary);
+}
+
+
+

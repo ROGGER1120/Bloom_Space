@@ -1,0 +1,5 @@
+Flask==3.1.0
+authlib
+requests
+python-dotenv
+Flask-WTF

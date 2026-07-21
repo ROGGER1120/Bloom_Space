@@ -1,0 +1,782 @@
+/* --- STATS CARD ROW --- */
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stats-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.stats-card.healthy {
+    border-color: var(--stats-border-healthy);
+}
+.stats-card.water {
+    border-color: var(--stats-border-water);
+}
+.stats-card.attention {
+    border-color: var(--stats-border-attention);
+}
+.stats-card.new-plants {
+    border-color: var(--stats-border-new);
+}
+
+.stats-card.healthy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(46, 125, 50, 0.1);
+    border-color: rgba(46, 125, 50, 0.35);
+}
+.stats-card.water:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(21, 101, 192, 0.1);
+    border-color: rgba(21, 101, 192, 0.35);
+}
+.stats-card.attention:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(198, 40, 40, 0.1);
+    border-color: rgba(198, 40, 40, 0.35);
+}
+.stats-card.new-plants:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(230, 81, 0, 0.1);
+    border-color: rgba(230, 81, 0, 0.35);
+}
+
+.stats-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-circle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.stats-icon-wrapper svg {
+    width: 22px;
+    height: 22px;
+}
+
+.stats-card.healthy .stats-icon-wrapper {
+    background-color: var(--status-healthy-bg);
+    color: var(--status-healthy);
+}
+.stats-card.water .stats-icon-wrapper {
+    background-color: var(--status-water-bg);
+    color: var(--status-water);
+}
+.stats-card.attention .stats-icon-wrapper {
+    background-color: var(--status-attention-bg);
+    color: var(--status-attention);
+}
+.stats-card.new-plants .stats-icon-wrapper {
+    background-color: var(--status-new-bg);
+    color: var(--status-new);
+}
+
+.stats-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stats-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.stats-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 2px 0;
+}
+
+.stats-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.stats-sub.healthy-sub {
+    color: var(--status-healthy);
+}
+.stats-sub.water-sub {
+    color: var(--status-water);
+}
+.stats-sub.attention-sub {
+    color: var(--status-attention);
+}
+.stats-sub.new-sub {
+    color: var(--status-new);
+}
+.stats-sub.link-sub {
+    font-weight: 600;
+}
+
+/* --- DASHBOARD GRID --- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.grid-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dashboard-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+}
+
+.upcoming-tasks-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.upcoming-tasks-card .task-list {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.card-title {
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+.chart-filter-select {
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-main);
+    cursor: pointer;
+    outline: none;
+    padding: 5px 28px 5px 12px;
+    border-radius: 20px;
+    transition: all var(--transition-fast);
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23757575' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 11px;
+}
+
+.chart-filter-select:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+    background-color: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.chart-filter-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-xlight);
+}
+
+.chart-filter-select option {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    font-family: 'Outfit', sans-serif;
+}
+
+.card-action-link {
+    font-size: 13px;
+    color: var(--status-healthy);
+    font-weight: 600;
+}
+
+/* Upcoming Tasks List */
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.task-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-main);
+    transition: transform var(--transition-fast);
+}
+
+.task-item:hover {
+    transform: translateX(4px);
+}
+
+.task-plant-img {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-card);
+    padding: 4px;
+    object-fit: contain;
+}
+
+.task-details {
+    flex-grow: 1;
+}
+
+.task-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.task-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.task-action-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all var(--transition-fast);
+}
+
+.task-action-btn.today {
+    background-color: var(--status-water-bg);
+    color: var(--status-water);
+}
+
+.task-action-btn.today:hover {
+    background-color: var(--status-water);
+    color: #ffffff;
+}
+
+.task-action-btn.tomorrow {
+    background-color: var(--status-new-bg);
+    color: var(--status-new);
+}
+
+.task-action-btn.overdue {
+    background-color: var(--status-attention-bg);
+    color: var(--status-attention);
+}
+
+.task-action-btn.date {
+    background-color: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    cursor: default;
+}
+
+/* Donut Chart / Overview */
+.chart-container {
+    position: relative;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.donut-chart-svg {
+    transform: rotate(-90deg);
+}
+
+.donut-segment {
+    fill: none;
+    stroke-width: 8;
+    transition: stroke-dasharray 0.5s ease;
+}
+
+.donut-hole {
+    fill: var(--bg-card);
+}
+
+.chart-center-text {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.chart-center-val {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.chart-center-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.chart-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.legend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.legend-color.healthy { background-color: var(--status-healthy); }
+.legend-color.water { background-color: var(--status-water); }
+.legend-color.attention { background-color: var(--status-attention); }
+.legend-color.new { background-color: var(--status-new); }
+
+/* Quick Tips Carousel */
+.quick-tips-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.tip-icon-wrapper {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-circle);
+    background-color: rgba(255, 179, 0, 0.12); /* warm amber glow */
+    color: #ff8f00; /* warm amber color */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all var(--transition-smooth);
+    animation: pulse-glow 3s infinite;
+}
+
+.tip-icon-wrapper svg {
+    width: 20px;
+    height: 20px;
+}
+
+@keyframes pulse-glow {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 179, 0, 0.35);
+    }
+    70% {
+        transform: scale(1.04);
+        box-shadow: 0 0 0 6px rgba(255, 179, 0, 0);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 179, 0, 0);
+    }
+}
+
+.tip-content {
+    flex-grow: 1;
+}
+
+.tip-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tip-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tip-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.tip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--border-color);
+    cursor: pointer;
+}
+
+.tip-dot.active {
+    background-color: var(--primary);
+    width: 18px;
+    border-radius: 3px;
+}
+
+/* My Plants at a Glance Grid */
+.plants-glance-grid {
+    display: flex;
+    overflow-x: auto;
+    gap: 12px;
+    margin-top: 12px;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+}
+
+.plants-glance-grid::-webkit-scrollbar {
+    height: 6px;
+}
+.plants-glance-grid::-webkit-scrollbar-track {
+    background: transparent;
+}
+.plants-glance-grid::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
+    border-radius: 10px;
+}
+
+.glance-card {
+    flex: 0 0 96px;
+    width: 96px;
+    background-color: var(--bg-main);
+    border-radius: var(--radius-md);
+    padding: 10px 6px;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: all var(--transition-fast);
+}
+
+.glance-card:hover {
+    border-color: var(--border-color);
+    transform: translateY(-2px);
+    background-color: var(--bg-card);
+}
+
+.glance-img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    margin: 0 auto 8px auto;
+}
+
+.glance-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.glance-category {
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.status-badge.healthy {
+    background: none;
+    color: var(--status-healthy);
+}
+.status-badge.healthy::before {
+    content: "•";
+    font-size: 14px;
+}
+.status-badge.water {
+    background: none;
+    color: var(--status-water);
+}
+.status-badge.water::before {
+    content: "•";
+    font-size: 14px;
+}
+.status-badge.attention {
+    background: none;
+    color: var(--status-attention);
+}
+.status-badge.attention::before {
+    content: "•";
+    font-size: 14px;
+}
+.status-badge.new {
+    background: none;
+    color: var(--status-new);
+}
+.status-badge.new::before {
+    content: "•";
+    font-size: 14px;
+}
+
+/* --- THREE COLUMN METRIC ROW --- */
+.metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.metric-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+}
+
+.metric-card-title {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+}
+
+.progress-filter-select {
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-main);
+    cursor: pointer;
+    outline: none;
+    padding: 5px 28px 5px 12px;
+    border-radius: 20px;
+    transition: all var(--transition-fast);
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23757575' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 11px;
+}
+.progress-filter-select:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+    background-color: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+}
+.progress-filter-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-xlight);
+}
+.progress-filter-select option {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    font-family: 'Outfit', sans-serif;
+}
+
+/* Progress Log widget */
+.progress-list {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+@media (max-width: 1200px) {
+    .progress-list {
+        flex-direction: column;
+    }
+}
+
+.progress-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: var(--bg-main);
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
+.progress-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background-color: var(--primary-xlight);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.progress-icon.completed {
+    background-color: var(--status-healthy-bg);
+    color: var(--status-healthy);
+}
+
+.progress-icon.water {
+    background-color: var(--status-water-bg);
+    color: var(--status-water);
+}
+
+.progress-icon.new-plant {
+    background-color: var(--status-healthy-bg);
+    color: var(--status-healthy);
+}
+
+.progress-val {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.progress-lbl {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Activity logs */
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.activity-item {
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.activity-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+
+.activity-item.care .activity-dot { background-color: var(--tag-care); }
+.activity-item.feeding .activity-dot { background-color: var(--tag-feeding); }
+.activity-item.milestone .activity-dot { background-color: var(--tag-milestone); }
+.activity-item.observation .activity-dot { background-color: var(--tag-observation); }
+
+.activity-details {
+    flex-grow: 1;
+}
+
+.activity-text {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.activity-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* Weather Widget */
+.weather-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.weather-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.weather-icon {
+    font-size: 32px;
+}
+
+.weather-temp {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: 'Outfit', sans-serif;
+}
+
+.weather-condition {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.weather-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 12px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 10px;
+}
+
+.weather-item {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+}
+
+.weather-item span {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* --- DASHBOARD RESPONSIVE DESIGN --- */
+@media (max-width: 1024px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .metrics-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .progress-list {
+        flex-direction: column;
+    }
+}

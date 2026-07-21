@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bloom Space - Login</title>
+    <!-- Outfit and Inter Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo_favicon.png') }}">
+</head>
+<body class="auth-mockup-body">
+
+    <!-- Language selector floating top-right -->
+    <div class="lang-selector-wrapper">
+        <div class="lang-selector">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>English</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <select class="lang-native-select" onchange="alert('Language changed!')">
+                <option value="en" selected>English</option>
+                <option value="es">Español</option>
+                <option value="hi">हिन्दी</option>
+                <option value="ta">தமிழ்</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Split Page Container -->
+    <div class="auth-split-container">
+        
+        <!-- LEFT COLUMN (Desktop Branding & Info) -->
+        <div class="auth-info-column">
+            
+            <!-- Brand Logo -->
+            <div class="info-brand-logo-container">
+                <img src="{{ url_for('static', filename='images/Logo.png') }}" alt="Bloom Space Logo" class="info-primary-logo">
+            </div>
+
+            <!-- Tagline & Subheading -->
+            <h1 class="info-tagline">
+                Your space can <span class="highlight-bloom">bloom</span> too.
+            </h1>
+            <p class="info-subheading">Manage your balcony garden with ease.</p>
+
+            <!-- Testimonial Quote -->
+            <div class="info-testimonial-card">
+                <span class="quote-icon quote-open">“</span>
+                <p class="testimonial-text">
+                    Transform your balcony into a peaceful green paradise.
+                </p>
+                <span class="quote-icon quote-close">”</span>
+            </div>
+
+
+            <!-- Statistics Row -->
+            <div class="info-stats-row">
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-number">1200+</div>
+                    <div class="stat-label">Gardens Created</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-number">95%</div>
+                    <div class="stat-label">User Satisfaction</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M9 12l2 2 4-4"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Eco Friendly</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN (Form Overlay Card) -->
+        <div class="auth-form-column">
+
+            <!-- Mobile Brand Header (Visible on mobile screens only) -->
+            <div class="mobile-brand-header">
+                <img src="{{ url_for('static', filename='images/Logo.png') }}" alt="Bloom Space Logo" class="mobile-primary-logo">
+                <h1 class="mobile-tagline">
+                    Your space can <span class="highlight-bloom">bloom</span> too.
+                </h1>
+                <p class="mobile-subheading">Manage your balcony garden with ease.</p>
+            </div>
+
+            <!-- Login/Signup Card Container -->
+            <div class="auth-card-container">
+                <div class="auth-card {% if active_form == 'signup' %}show-signup{% endif %}" id="auth-card">
+                        
+                        <!-- LOGIN SIDE -->
+                        <div class="auth-card-login">
+                            <!-- Card Top Logo (Visible on desktop only) -->
+                            <div class="card-brand-logo-container">
+                                <img src="{{ url_for('static', filename='images/Logo_.png') }}" alt="Bloom Space Logo" class="card-brand-logo">
+                            </div>
+
+                            <h2 class="card-title">Welcome Back!</h2>
+                            
+                            <!-- Vector SVG Sprout Divider -->
+                            <div class="sprout-divider">
+                                <span class="divider-line"></span>
+                                <svg class="divider-sprout" viewBox="0 0 64 64" width="24" height="24" fill="none" stroke="#2e7d32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <!-- Pot -->
+                                    <path d="M22 44 L42 44 L39 56 L25 56 Z" fill="#ffffff" stroke="#2e7d32"/>
+                                    <rect x="20" y="40" width="24" height="4" rx="1" fill="#e8f5e9" stroke="#2e7d32"/>
+                                    <!-- Stem -->
+                                    <path d="M32 40 L32 24" stroke="#2e7d32"/>
+                                    <!-- Leaves -->
+                                    <path d="M32 30 C22 25 20 18 16 16 C22 18 30 26 32 30 Z" fill="#4caf50" stroke="#2e7d32"/>
+                                    <path d="M32 26 C42 21 44 14 48 12 C44 14 36 22 32 26 Z" fill="#2e7d32" stroke="#2e7d32"/>
+                                </svg>
+                                <span class="divider-line"></span>
+                            </div>
+                            
+                            <p class="card-subtitle">Login to continue to your green space</p>
+
+                            <!-- FLASH MESSAGES for Login -->
+                            {% if active_form != 'signup' %}
+                                {% with messages = get_flashed_messages(with_categories=true) %}
+                                    {% if messages %}
+                                        <div class="flash-container">
+                                            {% for category, message in messages %}
+                                                <div class="flash-alert {{ category }}">
+                                                    <svg class="flash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        {% if category == 'error' %}
+                                                            <circle cx="12" cy="12" r="10"></circle>
+                                                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                                                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                                        {% else %}
+                                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                                        {% endif %}
+                                                    </svg>
+                                                    <span>{{ message }}</span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+
+                            <!-- Form -->
+                            <form class="card-form" action="{{ url_for('login') }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                
+                                <!-- Username / Email Input -->
+                                <div class="form-input-group">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                    <input type="email" name="email" class="form-control-input" placeholder="Email or Username" required value="janini@example.com">
+                                </div>
+
+                                <!-- Password Input -->
+                                <div class="form-input-group">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                    </svg>
+                                    <input type="password" name="password" id="login-password" class="form-control-input" placeholder="Password" required value="password123">
+                                    <span class="password-toggle-trigger" id="toggle-pw-btn">
+                                        <svg class="eye-open-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <svg class="eye-close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                                        </svg>
+                                    </span>
+                                </div>
+
+                                <!-- Flex Actions (Remember me & Forgot Password) -->
+                                <div class="form-actions-row">
+                                    <label class="custom-checkbox-container">
+                                        <input type="checkbox" name="remember" checked>
+                                        <span class="checkmark"></span>
+                                        <span class="checkbox-text">Remember me</span>
+                                    </label>
+                                    <a href="{{ url_for('forgot_password') }}" class="forgot-link">Forgot Password?</a>
+                                </div>
+
+                                <!-- Login Submit Button -->
+                                <button type="submit" class="btn-gradient-submit">
+                                    <span>Login</span>
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="arrow-icon">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="12 5 19 12 12 19"></polyline>
+                                    </svg>
+                                </button>
+
+                            </form>
+
+                            <!-- OR Separator -->
+                            <div class="card-or-separator">
+                                <span class="sep-line"></span>
+                                <span class="sep-text">OR</span>
+                                <span class="sep-line"></span>
+                            </div>
+
+                            <!-- Google Authentication Button -->
+                            <a href="{{ url_for('google_login') }}" class="btn-social-google" id="google-login-btn">
+                                <svg viewBox="0 0 24 24" class="google-svg-logo">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.14 2.7-.97 3.69v3.06h6.58c3.86-3.55 6.44-8.8 6.44-14.6z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-6.58-3.06c-.9.6-2.05.95-3.38.95-2.6 0-4.8-1.75-5.6-4.1H1.1v3.18C3.18 21.82 7.31 24 12 24z"/>
+                                    <path fill="#FBBC05" d="M6.4 14.88A7.2 7.2 0 0 1 6 12c0-.98.17-1.95.48-2.88V5.94H1.1A11.96 11.96 0 0 0 0 12c0 2.23.6 4.34 1.1 6.06l5.3-4.18z"/>
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.31 0 3.18 2.18 1.1 5.94l5.3 4.18c.8-2.35 3-4.1 5.6-4.1z"/>
+                                </svg>
+                                <span>Continue with Google</span>
+                            </a>
+
+                            <!-- Card Footer Link -->
+                            <div class="card-footer-signup">
+                                Don't have an account? <a href="#" id="go-to-signup" class="signup-link">Sign up</a>
+                            </div>
+                        </div>
+
+                        <!-- SIGNUP SIDE -->
+                        <div class="auth-card-signup">
+                            <!-- Card Top Logo (Visible on desktop only) -->
+                            <div class="card-brand-logo-container">
+                                <img src="{{ url_for('static', filename='images/Logo_.png') }}" alt="Bloom Space Logo" class="card-brand-logo">
+                            </div>
+
+                            <h2 class="card-title">Create Account</h2>
+                            
+                            <!-- Vector SVG Sprout Divider -->
+                            <div class="sprout-divider">
+                                <span class="divider-line"></span>
+                                <svg class="divider-sprout" viewBox="0 0 64 64" width="24" height="24" fill="none" stroke="#2e7d32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <!-- Pot -->
+                                    <path d="M22 44 L42 44 L39 56 L25 56 Z" fill="#ffffff" stroke="#2e7d32"/>
+                                    <rect x="20" y="40" width="24" height="4" rx="1" fill="#e8f5e9" stroke="#2e7d32"/>
+                                    <!-- Stem -->
+                                    <path d="M32 40 L32 24" stroke="#2e7d32"/>
+                                    <!-- Leaves -->
+                                    <path d="M32 30 C22 25 20 18 16 16 C22 18 30 26 32 30 Z" fill="#4caf50" stroke="#2e7d32"/>
+                                    <path d="M32 26 C42 21 44 14 48 12 C44 14 36 22 32 26 Z" fill="#2e7d32" stroke="#2e7d32"/>
+                                </svg>
+                                <span class="divider-line"></span>
+                            </div>
+                            
+                            <p class="card-subtitle">Sign up to manage your balcony garden</p>
+
+                            <!-- FLASH MESSAGES for Signup -->
+                            {% if active_form == 'signup' %}
+                                {% with messages = get_flashed_messages(with_categories=true) %}
+                                    {% if messages %}
+                                        <div class="flash-container">
+                                            {% for category, message in messages %}
+                                                <div class="flash-alert {{ category }}">
+                                                    <svg class="flash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        {% if category == 'error' %}
+                                                            <circle cx="12" cy="12" r="10"></circle>
+                                                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                                                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                                        {% else %}
+                                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                                        {% endif %}
+                                                    </svg>
+                                                    <span>{{ message }}</span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+
+                            <!-- Form -->
+                            <form class="card-form" action="{{ url_for('register') }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                
+                                <!-- Full Name Input -->
+                                <div class="form-input-group">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                    <input type="text" name="full_name" class="form-control-input" placeholder="Full Name" required>
+                                </div>
+
+                                <!-- Email Input -->
+                                <div class="form-input-group">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                        <polyline points="22,6 12,13 2,6"></polyline>
+                                    </svg>
+                                    <input type="email" name="email" class="form-control-input" placeholder="Email Address" required>
+                                </div>
+
+                                <!-- Password Input -->
+                                <div class="form-input-group">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                    </svg>
+                                    <input type="password" name="password" id="signup-password" class="form-control-input" placeholder="Password" required>
+                                    <span class="password-toggle-trigger" id="toggle-signup-pw-btn">
+                                        <svg class="eye-open-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <svg class="eye-close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                                        </svg>
+                                    </span>
+                                </div>
+
+                                <!-- Terms Text -->
+                                <div style="font-size: 11.5px; margin-bottom: 18px; color: var(--text-secondary); text-align: left; line-height: 1.4;">
+                                    By signing up, you agree to our <a href="#" class="signup-link" style="font-weight:600;">Terms of Service</a> & <a href="#" class="signup-link" style="font-weight:600;">Privacy Policy</a>.
+                                </div>
+
+                                <!-- Signup Submit Button -->
+                                <button type="submit" class="btn-gradient-submit">
+                                    <span>Sign Up</span>
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="arrow-icon">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="12 5 19 12 12 19"></polyline>
+                                    </svg>
+                                </button>
+                            </form>
+
+                            <!-- OR Separator -->
+                            <div class="card-or-separator">
+                                <span class="sep-line"></span>
+                                <span class="sep-text">OR</span>
+                                <span class="sep-line"></span>
+                            </div>
+
+                            <!-- Google Authentication Button -->
+                            <a href="{{ url_for('google_login') }}" class="btn-social-google" id="google-signup-btn">
+                                <svg viewBox="0 0 24 24" class="google-svg-logo">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.14 2.7-.97 3.69v3.06h6.58c3.86-3.55 6.44-8.8 6.44-14.6z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-6.58-3.06c-.9.6-2.05.95-3.38.95-2.6 0-4.8-1.75-5.6-4.1H1.1v3.18C3.18 21.82 7.31 24 12 24z"/>
+                                    <path fill="#FBBC05" d="M6.4 14.88A7.2 7.2 0 0 1 6 12c0-.98.17-1.95.48-2.88V5.94H1.1A11.96 11.96 0 0 0 0 12c0 2.23.6 4.34 1.1 6.06l5.3-4.18z"/>
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.31 0 3.18 2.18 1.1 5.94l5.3 4.18c.8-2.35 3-4.1 5.6-4.1z"/>
+                                </svg>
+                                <span>Continue with Google</span>
+                            </a>
+
+                            <!-- Card Footer Link -->
+                            <div class="card-footer-signup">
+                                Already have an account? <a href="#" id="go-to-login" class="signup-link">Login</a>
+                            </div>
+                        </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Password visibility toggle & Slider script -->
+    <script>
+        // Password toggles
+        const togglePwBtn = document.getElementById('toggle-pw-btn');
+        const passwordInput = document.getElementById('login-password');
+        if (togglePwBtn && passwordInput) {
+            const eyeOpen = togglePwBtn.querySelector('.eye-open-icon');
+            const eyeClose = togglePwBtn.querySelector('.eye-close-icon');
+            togglePwBtn.addEventListener('click', () => {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                eyeOpen.style.display = type === 'password' ? 'block' : 'none';
+                eyeClose.style.display = type === 'password' ? 'none' : 'block';
+            });
+        }
+
+        const toggleSignupPwBtn = document.getElementById('toggle-signup-pw-btn');
+        const signupPasswordInput = document.getElementById('signup-password');
+        if (toggleSignupPwBtn && signupPasswordInput) {
+            const signupEyeOpen = toggleSignupPwBtn.querySelector('.eye-open-icon');
+            const signupEyeClose = toggleSignupPwBtn.querySelector('.eye-close-icon');
+            toggleSignupPwBtn.addEventListener('click', () => {
+                const type = signupPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                signupPasswordInput.setAttribute('type', type);
+                signupEyeOpen.style.display = type === 'password' ? 'block' : 'none';
+                signupEyeClose.style.display = type === 'password' ? 'none' : 'block';
+            });
+        }
+
+        // Card Flipper Logic
+        const goToSignup = document.getElementById('go-to-signup');
+        const goToLogin = document.getElementById('go-to-login');
+        const authCard = document.getElementById('auth-card');
+
+        if (goToSignup && authCard) {
+            goToSignup.addEventListener('click', (e) => {
+                e.preventDefault();
+                authCard.classList.add('show-signup');
+                history.pushState({form: 'signup'}, '', "{{ url_for('register') }}");
+            });
+        }
+
+        if (goToLogin && authCard) {
+            goToLogin.addEventListener('click', (e) => {
+                e.preventDefault();
+                authCard.classList.remove('show-signup');
+                history.pushState({form: 'login'}, '', "{{ url_for('login') }}");
+            });
+        }
+
+        // Handle popstate for browser back/forward buttons
+        window.addEventListener('popstate', (e) => {
+            if (e.state && e.state.form === 'signup') {
+                authCard.classList.add('show-signup');
+            } else {
+                authCard.classList.remove('show-signup');
+            }
+        });
+    </script>
+</body>
+</html>

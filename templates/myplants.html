@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block title %}My Plants{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/myplants.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- SUMMARY CARDS ROW -->
+<section class="stats-container">
+    <div class="stats-card healthy">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L3 10v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V10L12 2z"></path>
+                <path d="M12 12v6" stroke="white" stroke-width="1.8" stroke-linecap="round"></path>
+                <path d="M12 13.5a2.5 2.5 0 0 0-2.5-2.5h2.5V13.5Z" fill="white"></path>
+                <path d="M12 13.5a2.5 2.5 0 0 1 2.5-2.5h-2.5V13.5Z" fill="white"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Total Plants</span>
+            <span class="stats-value">{{ stats.total }}</span>
+            <span class="stats-sub healthy-sub">All healthy: {{ stats.healthy }}</span>
+        </div>
+    </div>
+    
+    <div class="stats-card water">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2.5C11.5 3 6 9.5 6 14.5A6 6 0 0 0 18 14.5C18 9.5 12.5 3 12 2.5Z"></path>
+                <path d="M9.5 13a3 3 0 0 1 3-3" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Need Water</span>
+            <span class="stats-value">{{ stats.needs_water }}</span>
+            <a href="{{ url_for('watering') }}" class="stats-sub water-sub link-sub">View details</a>
+        </div>
+    </div>
+    
+    <div class="stats-card attention">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 3S12 3 8 7c-4 4-3 10-3 10s6 1 10-3c4-4 4-11 4-11Z"></path>
+                <path d="M5 17c-2 2-3 4-3 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <path d="M9 13c3-3 6-5 8-6" stroke="white" stroke-width="1.5" stroke-linecap="round"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Need Attention</span>
+            <span class="stats-value">{{ stats.needs_attention }}</span>
+            <a href="{{ url_for('myplants', status='Needs Attention') }}" class="stats-sub attention-sub link-sub">View details</a>
+        </div>
+    </div>
+    
+    <div class="stats-card new-plants">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <!-- Top central sprout -->
+                <path d="M12 2.5C11.5 5 11 7.5 12 10.5C13 7.5 12.5 5 12 2.5Z"></path>
+                <!-- Left Leaf -->
+                <path d="M12 10.5C10 7.5 5.5 6 4.5 4.5C4 6.8 6.5 9.5 12 10.5Z"></path>
+                <!-- Right Leaf -->
+                <path d="M12 10.5C14 7.5 18.5 6 19.5 4.5C20 6.8 17.5 9.5 12 10.5Z"></path>
+                <!-- Pot Top Rim -->
+                <rect x="4.5" y="11" width="15" height="3" rx="1"></rect>
+                <!-- Pot Body -->
+                <path d="M5.5 14.2L6.8 20.8C6.9 21.5 7.5 22 8.2 22H15.8C16.5 22 17.1 21.5 17.2 20.8L18.5 14.2H5.5Z"></path>
+                <!-- Inner Leaf Emblem on Pot -->
+                <path d="M12 15.5C10.8 17.2 10.8 19.2 12 20.5C13.2 19.2 13.2 17.2 12 15.5Z" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">New Plants</span>
+            <span class="stats-value">{{ stats.new_plants }}</span>
+            <span class="stats-sub new-sub">Added this month</span>
+        </div>
+    </div>
+</section>
+
+<!-- PLANT COLLECTION LIST -->
+<section class="table-section">
+    <div class="table-header-row">
+        <h2 class="table-title">My Plant Collection</h2>
+        
+        <div class="table-actions">
+            <!-- Search Inside Plants -->
+            <form action="{{ url_for('myplants') }}" method="GET" style="display:flex; align-items:center; gap:10px; margin:0;">
+                <div class="search-container" style="width: 220px;">
+                    <svg class="search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" name="search" class="search-input" style="padding: 8px 12px 8px 36px; font-size:13px;" placeholder="Search in my plants..." value="{{ search_query }}">
+                </div>
+                
+                <!-- Status Filter -->
+                <select name="status" class="select-filter" onchange="this.form.submit()">
+                    <option value="All Status" {% if status_filter == 'All Status' %}selected{% endif %}>All Status</option>
+                    <option value="Healthy" {% if status_filter == 'Healthy' %}selected{% endif %}>Healthy</option>
+                    <option value="Needs Water" {% if status_filter == 'Needs Water' %}selected{% endif %}>Needs Water</option>
+                    <option value="Needs Attention" {% if status_filter == 'Needs Attention' %}selected{% endif %}>Needs Attention</option>
+                </select>
+            </form>
+            
+            <button class="btn-primary" style="padding: 8px 16px; font-size:13px;" data-open-modal="add-plant-modal">+ Add Plant</button>
+        </div>
+    </div>
+
+    <div class="bloom-table-wrapper">
+        <table class="bloom-table">
+            <thead>
+                <tr>
+                    <th>Plant</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Last Watered</th>
+                    <th>Next Watering</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plant in plants %}
+                <tr>
+                    <td class="table-plant-cell open-view-modal-btn" style="cursor: pointer;"
+                        data-plant-id="{{ plant.plant_id }}"
+                        data-plant-name="{{ plant.plant_name }}"
+                        data-plant-species="{{ plant.species }}"
+                        data-plant-image="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}"
+                        data-plant-status="{{ plant.status }}"
+                        data-plant-last-watered="{{ plant.last_watered_date | format_date if plant.last_watered_date else 'Never' }}"
+                        data-plant-next-watering="{{ plant.next_watering_date | format_date if plant.next_watering_date else 'Never' }}"
+                        data-plant-watering-rel="{% if plant.next_watering_date %}{{ plant.next_watering_date | relative_date }}{% else %}Never{% endif %}"
+                        data-plant-care-tips="{{ plant.library_description or 'Water your ' + plant.plant_name + ' when the top inch of soil feels dry. Ensure adequate light matching its requirements.' }}">
+                        <!-- Actual Plant Image -->
+                        <img class="table-plant-img" src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" alt="{{ plant.plant_name }}">
+                        <div>
+                            <span class="table-plant-name">{{ plant.plant_name }}</span>
+                            <div class="table-plant-spec">{{ plant.species }}</div>
+                        </div>
+                    </td>
+                    <td>{{ plant.species }}</td>
+                    <td>{{ plant.location }}</td>
+                    <td class="last-watered-val">
+                        {{ plant.last_watered_date | format_date }}
+                        <span style="display:block;font-size:11px;color:var(--text-muted)">{{ plant.last_watered_date | relative_date }}</span>
+                    </td>
+                    <td class="next-watering-val">
+                        {{ plant.next_watering_date | format_date }}
+                        <span style="display:block;font-size:11px;color:var(--text-muted)">{{ plant.next_watering_date | relative_date }}</span>
+                    </td>
+                    <td>
+                        <span class="status-badge {% if plant.status == 'Healthy' %}healthy{% elif plant.status == 'Needs Water' %}water{% else %}attention{% endif %}">
+                            {{ plant.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <!-- Edit Button triggers populate edit modal -->
+                        <button class="action-icon-btn" 
+                                data-open-modal="edit-plant-modal"
+                                data-plant-id="{{ plant.plant_id }}"
+                                data-plant-name="{{ plant.plant_name }}"
+                                data-plant-species="{{ plant.species }}"
+                                data-plant-freq="{{ plant.watering_frequency }}"
+                                data-plant-sun="{{ plant.sunlight }}"
+                                data-plant-loc="{{ plant.location }}"
+                                data-plant-status="{{ plant.status }}"
+                                title="Edit Plant">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="action-icon-btn delete open-delete-modal-btn" 
+                                data-plant-id="{{ plant.plant_id }}" 
+                                data-plant-name="{{ plant.plant_name }}" 
+                                title="Delete Plant">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 40px;">
+                        No plants found. Click "+ Add Plant" to add your first indoor plant! 🌿
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 16px; font-weight: 500;">
+        Showing 1 to {{ plants|length }} of {{ plants|length }} plants
+    </div>
+</section>
+
+<!-- MODAL: ADD PLANT -->
+<div class="modal" id="add-plant-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Plant</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('add_plant') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- Helper library dropdown -->
+            <div class="form-group">
+                <label class="form-label">Or autofill from Plant Library catalog</label>
+                <select class="form-control" id="lib-plant-select">
+                    <option value="">-- Select from Library --</option>
+                    {% for lib in lib_names %}
+                    <option value="{{ lib.plant_name }}" 
+                            data-name="{{ lib.plant_name }}" 
+                            data-spec="{{ lib.category }}"
+                            data-freq="{% if lib.watering == 'Water every 1-2 days' %}2{% elif lib.watering == 'Water every 2-3 days' %}3{% elif lib.watering == 'Water every 5-7 days' %}5{% elif lib.watering == 'Water every 7-10 days' %}8{% else %}12{% endif %}"
+                            data-sun="{{ lib.sunlight }}">
+                        {{ lib.plant_name }} ({{ lib.category }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Plant Name *</label>
+                <input type="text" name="plant_name" id="myplants-plant-name" class="form-control" placeholder="e.g. Aloe Vera" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Species / Category</label>
+                <input type="text" name="species" id="myplants-species" class="form-control" placeholder="e.g. Succulent, Indoor Plant">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Watering Frequency (Every X Days) *</label>
+                <input type="number" name="watering_frequency" id="myplants-freq" class="form-control" min="1" placeholder="e.g. 7" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Sunlight Requirement</label>
+                <input type="text" name="sunlight" id="myplants-sun" class="form-control" placeholder="e.g. Bright Indirect Light">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Location</label>
+                <select name="location" class="form-control">
+                    <option value="Indoor">Indoor</option>
+                    <option value="Outdoor">Outdoor</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Plant Photo</label>
+                <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Add Plant</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: EDIT PLANT -->
+<div class="modal" id="edit-plant-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Edit Plant Details</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Plant Name *</label>
+                <input type="text" name="plant_name" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Species / Category</label>
+                <input type="text" name="species" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Watering Frequency (Every X Days) *</label>
+                <input type="number" name="watering_frequency" class="form-control" min="1" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Sunlight Requirement</label>
+                <input type="text" name="sunlight" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Location</label>
+                <select name="location" class="form-control">
+                    <option value="Indoor">Indoor</option>
+                    <option value="Outdoor">Outdoor</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-control">
+                    <option value="Healthy">Healthy</option>
+                    <option value="Needs Water">Needs Water</option>
+                    <option value="Needs Attention">Needs Attention</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Plant Photo (Leave blank to keep current)</label>
+                <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: DELETE CONFIRMATION -->
+<div class="modal" id="delete-confirm-modal">
+    <div class="modal-content" style="max-width: 420px; text-align: center;">
+        <div class="modal-header" style="border-bottom: none; justify-content: center; padding-bottom: 0;">
+            <h3 class="modal-title" style="font-size: 18px;">Delete Plant</h3>
+        </div>
+        <div style="padding: 20px; color: var(--text-secondary); font-size: 14px;">
+            Are you sure you want to remove <strong id="delete-plant-name"></strong> from your collection? This action cannot be undone.
+        </div>
+        <div class="modal-footer" style="border-top: none; justify-content: center; gap: 12px; padding-top: 0; margin-top: 10px;">
+            <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+            <form id="delete-plant-form" action="" method="POST" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-primary" style="background-color: var(--status-attention); border-color: var(--status-attention);">Delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: VIEW PLANT DETAILS -->
+<div class="modal" id="view-plant-modal">
+    <div class="modal-content" style="max-width: 440px; padding: 0; overflow: hidden; border-radius: var(--radius-lg);">
+        <!-- Large Plant Photo at top -->
+        <div style="position: relative; width: 100%; height: 200px; background-color: var(--bg-main);">
+            <img id="view-modal-img" src="" alt="" style="width: 100%; height: 100%; object-fit: cover;">
+            <span class="modal-close" data-close-modal style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(0,0,0,0.5); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; z-index: 10;">&times;</span>
+        </div>
+        
+        <div style="padding: 24px;">
+            <!-- Title & Status Badge row -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                <div style="text-align: left;">
+                    <h3 id="view-modal-name" style="font-size: 22px; font-weight: 700; margin: 0; color: var(--text-primary);"></h3>
+                    <div id="view-modal-species" style="font-size: 13.5px; color: var(--text-secondary); margin-top: 4px;"></div>
+                </div>
+                <span id="view-modal-status-badge" class="status-badge"></span>
+            </div>
+            
+            <!-- Three Grid items -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
+                <!-- Watering status -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--status-water)" stroke-width="2.5">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        <span>Watering</span>
+                    </div>
+                    <strong id="view-modal-watering-rel" style="font-size: 13px; color: var(--text-primary); display: block;"></strong>
+                </div>
+                
+                <!-- Last Watered -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--primary)" stroke-width="2.5">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Last Watered</span>
+                    </div>
+                    <strong id="view-modal-last-watered" style="font-size: 12px; color: var(--text-primary); display: block;"></strong>
+                </div>
+                
+                <!-- Next Watering -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--status-new)" stroke-width="2.5">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Next Watering</span>
+                    </div>
+                    <strong id="view-modal-next-watering" style="font-size: 12px; color: var(--text-primary); display: block;"></strong>
+                </div>
+            </div>
+            
+            <!-- Care Tips Card -->
+            <div style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: left; display: flex; align-items: center; gap: 12px; margin-bottom: 24px; position: relative; overflow: hidden; box-shadow: var(--shadow-sm);">
+                <div style="flex-grow: 1; z-index: 2;">
+                    <h4 style="font-size: 13px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary);">Care Tips</h4>
+                    <p id="view-modal-care-tips" style="font-size: 12.5px; color: var(--text-secondary); margin: 0; line-height: 1.5;"></p>
+                </div>
+                <div style="width: 50px; height: 50px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background-color: var(--primary-xlight); border-radius: 50%; z-index: 1;">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--primary)" stroke-width="1.8">
+                        <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <!-- Watered Today Button -->
+            <button id="view-modal-water-btn" class="btn-primary" style="width: 100%; padding: 12px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; background-color: var(--primary); transition: all var(--transition-fast);">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Watered Today
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DELETE MODAL ---
+        const deleteModal = document.getElementById('delete-confirm-modal');
+        const deletePlantNameEl = document.getElementById('delete-plant-name');
+        const deleteForm = document.getElementById('delete-plant-form');
+        
+        document.querySelectorAll('.open-delete-modal-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-plant-id');
+                const name = btn.getAttribute('data-plant-name');
+                
+                deletePlantNameEl.textContent = name;
+                deleteForm.action = `/myplants/delete/${id}`;
+                deleteModal.classList.add('show');
+            });
+        });
+
+        // --- VIEW PLANT MODAL ---
+        const viewModal = document.getElementById('view-plant-modal');
+        const viewImg = document.getElementById('view-modal-img');
+        const viewName = document.getElementById('view-modal-name');
+        const viewSpecies = document.getElementById('view-modal-species');
+        const viewStatus = document.getElementById('view-modal-status-badge');
+        const viewWateringRel = document.getElementById('view-modal-watering-rel');
+        const viewLastWatered = document.getElementById('view-modal-last-watered');
+        const viewNextWatering = document.getElementById('view-modal-next-watering');
+        const viewCareTips = document.getElementById('view-modal-care-tips');
+        const viewWaterBtn = document.getElementById('view-modal-water-btn');
+        
+        document.querySelectorAll('.open-view-modal-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-plant-id');
+                const name = btn.getAttribute('data-plant-name');
+                const species = btn.getAttribute('data-plant-species');
+                const img = btn.getAttribute('data-plant-image');
+                const status = btn.getAttribute('data-plant-status');
+                const lastWatered = btn.getAttribute('data-plant-last-watered');
+                const nextWatering = btn.getAttribute('data-plant-next-watering');
+                const wateringRel = btn.getAttribute('data-plant-watering-rel');
+                const careTips = btn.getAttribute('data-plant-care-tips');
+                
+                viewImg.src = img;
+                viewImg.alt = name;
+                viewName.textContent = name;
+                viewSpecies.textContent = species;
+                
+                // Status badge style matching
+                viewStatus.className = 'status-badge ' + (status === 'Healthy' ? 'healthy' : (status === 'Needs Water' ? 'water' : 'attention'));
+                viewStatus.textContent = status;
+                
+                viewWateringRel.textContent = wateringRel;
+                viewLastWatered.textContent = lastWatered;
+                viewNextWatering.textContent = nextWatering;
+                viewCareTips.textContent = careTips;
+                
+                viewWaterBtn.setAttribute('data-id', id);
+                if (status === 'Healthy') {
+                    viewWaterBtn.disabled = true;
+                    viewWaterBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Watered Today';
+                    viewWaterBtn.style.backgroundColor = 'var(--status-healthy)';
+                } else {
+                    viewWaterBtn.disabled = false;
+                    viewWaterBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Watered Today';
+                    viewWaterBtn.style.backgroundColor = 'var(--primary)';
+                }
+                
+                viewModal.classList.add('show');
+            });
+        });
+        
+        if (viewWaterBtn) {
+            viewWaterBtn.addEventListener('click', () => {
+                const plantId = viewWaterBtn.getAttribute('data-id');
+                viewWaterBtn.disabled = true;
+                viewWaterBtn.textContent = 'Updating...';
+                
+                const csrfToken = document.querySelector('input[name="csrf_token"]') ? document.querySelector('input[name="csrf_token"]').value : '';
+                
+                fetch(`/watering/mark/${plantId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        viewWaterBtn.style.backgroundColor = 'var(--status-healthy)';
+                        viewWaterBtn.innerHTML = '✓ Watered';
+                        
+                        if (typeof showNotification === 'function') {
+                            showNotification('Plant marked as watered successfully!', 'success');
+                        } else {
+                            alert('Plant marked as watered successfully!');
+                        }
+                        
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1200);
+                    } else {
+                        viewWaterBtn.disabled = false;
+                        viewWaterBtn.textContent = 'Watered Today';
+                        alert(data.message || 'Error occurred.');
+                    }
+                })
+                .catch(err => {
+                    viewWaterBtn.disabled = false;
+                    viewWaterBtn.textContent = 'Watered Today';
+                    console.error('Error marking water:', err);
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

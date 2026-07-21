@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bloom Space - {% block title %}Smart Indoor Plant Care{% endblock %}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- CSS Stylings -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% if current_user and current_user.preferences.dark_mode %}dark-theme{% endif %}">
+
+    <div class="app-container">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <button class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close Navigation Menu">&times;</button>
+            <div class="brand">
+                <img src="{{ url_for('static', filename='images/Logo.png') }}" alt="Bloom Space Logo" class="brand-logo">
+                <div class="brand-name">
+                    Bloom Space
+                    <span>Nature. Grow. Thrive.</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <!-- Dashboard: Home icon -->
+                <li class="nav-item {% if request.path == url_for('dashboard') or request.path == '/' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
+                        Dashboard
+                    </a>
+                </li>
+                <!-- My Plants: Leaf / flame-drop plant icon -->
+                <li class="nav-item {% if request.path == url_for('myplants') %}active{% endif %}">
+                    <a href="{{ url_for('myplants') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        My Plants
+                    </a>
+                </li>
+                <!-- Plant Library: Open book icon -->
+                <li class="nav-item {% if request.path == url_for('library') %}active{% endif %}">
+                    <a href="{{ url_for('library') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                        Plant Library
+                    </a>
+                </li>
+                <!-- Watering Schedule: Water drop icon -->
+                <li class="nav-item {% if request.path == url_for('watering') %}active{% endif %}">
+                    <a href="{{ url_for('watering') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                        </svg>
+                        Watering Schedule
+                    </a>
+                </li>
+                <!-- Garden Journal: Clipboard / notepad icon -->
+                <li class="nav-item {% if request.path == url_for('journal') %}active{% endif %}">
+                    <a href="{{ url_for('journal') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                            <line x1="9" y1="7" x2="15" y2="7"></line>
+                            <line x1="9" y1="11" x2="15" y2="11"></line>
+                            <line x1="9" y1="15" x2="13" y2="15"></line>
+                        </svg>
+                        Garden Journal
+                    </a>
+                </li>
+                <!-- Profile: Person with circle icon -->
+                <li class="nav-item {% if request.path == url_for('profile') %}active{% endif %}">
+                    <a href="{{ url_for('profile') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <circle cx="12" cy="8" r="3"></circle>
+                            <path d="M6.168 18.849A4 4 0 0 1 10 16h4a4 4 0 0 1 3.832 2.849"></path>
+                        </svg>
+                        Profile
+                    </a>
+                </li>
+                <!-- Settings: Gear icon -->
+                <li class="nav-item {% if request.path == url_for('settings') %}active{% endif %}">
+                    <a href="{{ url_for('settings') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        Settings
+                    </a>
+                </li>
+                <!-- Logout: Exit door arrow icon -->
+                <li class="nav-item">
+                    <a href="{{ url_for('logout_confirm') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        Logout
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <!-- Potted Plant Image at Bottom - full width -->
+                <img src="{{ url_for('static', filename='images/Pot_sidebar.png') }}" class="sidebar-illustration" alt="Potted Plants">
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">© 2026 Bloom Space</div>
+            </div>
+        </aside>
+        
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content">
+            
+            <!-- TOP NAVBAR -->
+            <header class="top-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="hamburger-menu-btn" id="sidebar-toggle-btn" aria-label="Toggle Navigation Menu">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="welcome-box">
+                        {% block header_welcome %}
+                        <h1>Welcome back, {{ session.get('user_name', 'Gardener') }}! 🌿</h1>
+                        <p>Here's what's happening in your garden today.</p>
+                        {% endblock %}
+                    </div>
+                </div>
+                
+                <div class="header-right-col">
+                    <div class="header-actions">
+                        <!-- Live Search Input -->
+                        <div class="search-container">
+                            <svg class="search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <form action="{{ url_for('library') }}" method="GET" style="margin:0; display: flex; width: 100%;">
+                                <input type="text" name="search" class="search-input" placeholder="Search plants...">
+                                <button type="submit" class="search-submit-btn">
+                                    <svg class="search-icon-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Notification Dropdown -->
+                        <div class="notification-dropdown">
+                            <div class="notification-btn" id="notify-trigger">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span class="notification-badge" id="notify-badge" style="display: none;">0</span>
+                            </div>
+                            <div class="notification-menu" id="notify-menu">
+                                <div class="notification-header">
+                                    <h3>Notifications</h3>
+                                    <button class="mark-all-read-btn" id="mark-all-read">Mark all as read</button>
+                                </div>
+                                <div class="notification-content">
+                                    <div class="notification-section">
+                                        <div class="notification-section-title">Current</div>
+                                        <div class="notification-list" id="current-notifications">
+                                            <div class="notification-empty">No new notifications</div>
+                                        </div>
+                                    </div>
+                                    <div class="notification-section">
+                                        <div class="notification-section-title">Recent</div>
+                                        <div class="notification-list" id="recent-notifications">
+                                            <div class="notification-empty">No recent notifications</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Profile dropdown -->
+                        <div class="profile-dropdown">
+                            <div class="profile-trigger">
+                                <img class="avatar-img" src="{{ url_for('static', filename='uploads/' + current_user.profile_image) if current_user and current_user.profile_image and current_user.profile_image != 'default_profile.svg' and current_user.profile_image != 'profile_janini.png' else (url_for('static', filename='images/' + current_user.profile_image) if current_user and current_user.profile_image in ['default_profile.svg', 'profile_janini.png'] else url_for('static', filename='images/default_profile.svg')) }}" alt="Avatar">
+                                <span class="profile-name">{{ current_user.full_name if current_user else session.get('user_name', 'Janini') }}</span>
+                                <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </div>
+                            <div class="dropdown-menu">
+                                <a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a>
+                                <a class="dropdown-item" href="{{ url_for('settings') }}">Settings</a>
+                                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 4px 0;">
+                                <a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Date and Time Row -->
+                    <div class="header-datetime-row">
+                        <div class="datetime-item">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <span id="header-date-string">Sunday, 3 August 2026</span>
+                        </div>
+                        <div class="datetime-item">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span id="header-time-string">10:45 AM</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- FLASH MESSAGES -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">
+                                <span>{% if category == 'success' %}🌱{% elif category == 'error' %}⚠️{% else %}ℹ️{% endif %}</span>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            
+            <!-- PAGE CONTENT -->
+            {% block content %}{% endblock %}
+            
+        </main>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        function updateHeaderDateTime() {
+            const dateEl = document.getElementById('header-date-string');
+            const timeEl = document.getElementById('header-time-string');
+            if (!dateEl || !timeEl) return;
+            
+            const now = new Date();
+            const optionsDate = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            dateEl.textContent = now.toLocaleDateString('en-US', optionsDate);
+            
+            const optionsTime = { hour: 'numeric', minute: '2-digit', hour12: true };
+            timeEl.textContent = now.toLocaleTimeString('en-US', optionsTime);
+        }
+        updateHeaderDateTime();
+        setInterval(updateHeaderDateTime, 60000);
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

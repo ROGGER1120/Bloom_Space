@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+
+{% block title %}Garden Journal{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/gardenjournal.css') }}">
+{% endblock %}
+
+{% block header_welcome %}
+<h1>Garden Journal <span style="font-size: 0.9em; vertical-align: middle;">🌿</span></h1>
+<p>Record your gardening journey and track your plant's progress.</p>
+{% endblock %}
+
+{% block content %}
+<!-- SUMMARY CARDS ROW (FETCHED FROM DB) -->
+<section class="stats-container">
+    <!-- Card 1: Total Entries -->
+    <div class="stats-card card-entries">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="9" y1="7" x2="15" y2="7"></line>
+                <line x1="9" y1="11" x2="15" y2="11"></line>
+                <line x1="9" y1="15" x2="13" y2="15"></line>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Total Entries</span>
+            <span class="stats-value">{{ stats.total }}</span>
+            <span class="stats-sub">All time</span>
+        </div>
+    </div>
+    
+    <!-- Card 2: This Month -->
+    <div class="stats-card card-month">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">This Month</span>
+            <span class="stats-value">{{ stats.this_month }}</span>
+            <span class="stats-sub">{{ datetime_now.strftime('%B %Y') }}</span>
+        </div>
+    </div>
+    
+    <!-- Card 3: Plants Tracked -->
+    <div class="stats-card card-tracked">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2.5C11.5 5 11 7.5 12 10.5C13 7.5 12.5 5 12 2.5Z"></path>
+                <path d="M12 10.5C10 7.5 5.5 6 4.5 4.5C4 6.8 6.5 9.5 12 10.5Z"></path>
+                <path d="M12 10.5C14 7.5 18.5 6 19.5 4.5C20 6.8 17.5 9.5 12 10.5Z"></path>
+                <rect x="4.5" y="11" width="15" height="3" rx="1"></rect>
+                <path d="M5.5 14.2L6.8 20.8C6.9 21.5 7.5 22 8.2 22H15.8C16.5 22 17.1 21.5 17.2 20.8L18.5 14.2H5.5Z"></path>
+                <path d="M12 15.5C10.8 17.2 10.8 19.2 12 20.5C13.2 19.2 13.2 17.2 12 15.5Z" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Plants Tracked</span>
+            <span class="stats-value">{{ stats.plants_tracked }}</span>
+            <span class="stats-sub">In your journal</span>
+        </div>
+    </div>
+    
+    <!-- Card 4: Photos Added -->
+    <div class="stats-card card-photos">
+        <div class="stats-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+        </div>
+        <div class="stats-info">
+            <span class="stats-label">Photos Added</span>
+            <span class="stats-value">{{ stats.photos_added }}</span>
+            <span class="stats-sub">All time</span>
+        </div>
+    </div>
+</section>
+
+<!-- FILTER CONTROLS BAR -->
+<div class="journal-filter-bar">
+    <form action="{{ url_for('journal') }}" method="GET" style="display: flex; gap: 12px; width: 100%; align-items: center; margin: 0; flex-wrap: wrap;">
+        <div class="search-container-journal">
+            <svg class="search-icon-journal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" name="search" class="search-input-journal" placeholder="Search journal..." value="{{ search_query }}">
+        </div>
+        
+        <select name="plant_id" class="select-filter-journal" onchange="this.form.submit()">
+            <option value="All Plants">All Plants</option>
+            {% for p in plants %}
+            <option value="{{ p.plant_id }}" {% if selected_plant|string == p.plant_id|string %}selected{% endif %}>{{ p.plant_name }}</option>
+            {% endfor %}
+        </select>
+        
+        <select name="category" class="select-filter-journal" onchange="this.form.submit()">
+            <option value="All Categories" {% if selected_category == 'All Categories' %}selected{% endif %}>All Categories</option>
+            <option value="Care" {% if selected_category == 'Care' %}selected{% endif %}>Care</option>
+            <option value="Feeding" {% if selected_category == 'Feeding' %}selected{% endif %}>Feeding</option>
+            <option value="Observation" {% if selected_category == 'Observation' %}selected{% endif %}>Observation</option>
+            <option value="Milestone" {% if selected_category == 'Milestone' %}selected{% endif %}>Milestone</option>
+            <option value="Repotting" {% if selected_category == 'Repotting' %}selected{% endif %}>Repotting</option>
+        </select>
+        
+        <button type="button" class="btn-new-entry" data-open-modal="add-journal-modal">
+            <span style="font-size: 16px; font-weight: 400; line-height: 1;">+</span> New Entry
+        </button>
+    </form>
+</div>
+
+<!-- SPLIT JOURNAL CONTAINER -->
+<div class="journal-split-container">
+    
+    <!-- LEFT PANEL: ENTRIES LIST FROM DB -->
+    <div class="journal-left-panel">
+        <h4 class="panel-title">Journal Entries</h4>
+        <div class="journal-list-scroll">
+            {% for entry in entries %}
+            <a class="journal-card {% if selected_entry and selected_entry.journal_id == entry.journal_id %}active{% endif %}" 
+               href="{{ url_for('journal', selected_id=entry.journal_id, search=search_query, plant_id=selected_plant, category=selected_category, page=current_page) }}">
+                <img class="journal-card-img" 
+                     src="{{ url_for('static', filename='uploads/' + entry.plant_image if entry.plant_image and entry.plant_image.startswith('user_') else 'images/plants/' + (entry.plant_image or 'default_plant.svg')) }}" 
+                     alt="{{ entry.plant_name or 'Plant' }}"
+                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
+                <div class="journal-card-details">
+                    <div class="journal-card-header">
+                        <span class="journal-card-title">{{ entry.title }}</span>
+                        <span class="journal-card-date">{{ entry.created_at | format_date }}</span>
+                    </div>
+                    {% if entry.plant_name %}
+                    <div class="journal-card-species">{{ entry.plant_name }}</div>
+                    {% endif %}
+                    <p class="journal-card-note">{{ entry.note }}</p>
+                    <div class="journal-card-bottom">
+                        <span class="tag-badge {{ entry.category | lower }}">{{ entry.category }}</span>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div style="text-align: center; color: #6B7280; padding: 40px 10px; font-size: 13px;">
+                No journal entries found in your database. Click <b>+ New Entry</b> to create one! 📝
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- FUNCTIONAL PAGINATION BAR (5 ENTRIES PER SECTION) -->
+        <div class="journal-pagination">
+            <span>Showing {{ start_num }} to {{ end_num }} of {{ all_entries_count }} entries</span>
+            <div class="pagination-btns">
+                {% for p_num in range(1, total_pages + 1) %}
+                <a href="{{ url_for('journal', page=p_num, search=search_query, plant_id=selected_plant, category=selected_category, selected_id=selected_entry.journal_id if selected_entry else None) }}" 
+                   class="page-btn {% if p_num == current_page %}active{% endif %}">
+                   {{ p_num }}
+                </a>
+                {% endfor %}
+                {% if current_page < total_pages %}
+                <a href="{{ url_for('journal', page=current_page+1, search=search_query, plant_id=selected_plant, category=selected_category, selected_id=selected_entry.journal_id if selected_entry else None) }}" 
+                   class="page-btn">&gt;</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- RIGHT PANEL: DETAILED VIEW FROM DB ONLY -->
+    <div class="journal-right-panel">
+        {% if selected_entry %}
+        <div class="detail-top-nav">
+            <a href="{{ url_for('journal') }}" class="back-link">← Back to all entries</a>
+            <div class="action-icon-btns">
+                <!-- EDIT BUTTON (OPENS EDIT MODAL WITH STYLED FORM) -->
+                <button class="btn-icon-action" title="Edit Entry" data-open-modal="edit-journal-modal">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                </button>
+                
+                <!-- DELETE BUTTON (OPENS CUSTOM DELETE CONFIRMATION MODAL UI) -->
+                <button type="button" class="btn-icon-action delete" title="Delete Entry" data-open-modal="delete-journal-modal">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="detail-header-row">
+            <h2 class="detail-title">{{ selected_entry.title }}</h2>
+            <span class="tag-badge {{ selected_entry.category | lower }}">{{ selected_entry.category }}</span>
+        </div>
+
+        {% if selected_entry.plant_name %}
+        <div class="detail-species">{{ selected_entry.plant_name }}</div>
+        {% endif %}
+
+        <div class="detail-timestamp">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>{{ selected_entry.created_at | format_date }}</span>
+        </div>
+
+        <!-- JOURNAL NOTE FROM DB -->
+        <h4 class="detail-section-title">Journal Note</h4>
+        <p class="detail-note-body">{{ selected_entry.note }}</p>
+
+        <!-- PHOTOS GRID FROM DB ONLY (NO MOCK DATA) -->
+        <h4 class="detail-section-title">Photos</h4>
+        <div class="photos-grid">
+            {% for photo in selected_photos %}
+            <img class="photo-thumb" src="{{ url_for('static', filename='uploads/' + photo) }}" alt="Journal Photo">
+            {% else %}
+            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; border: 1px dashed #D1D5DB; border-radius: 8px; padding: 20px; color: #6B7280; font-size: 12.5px;">
+                No photos attached to this entry.
+            </div>
+            {% endfor %}
+
+            <div class="add-photo-square" data-open-modal="edit-journal-modal" title="Add photos via Edit Entry">
+                <span style="font-size: 20px; font-weight: 300;">+</span>
+                <span>Add more</span>
+            </div>
+        </div>
+
+        <!-- PLANT STATUS SUMMARY BOX FROM DB -->
+        {% if selected_entry.plant_name %}
+        <h4 class="detail-section-title">Plant Status</h4>
+        <div class="plant-status-box">
+            <div class="status-item">
+                <span class="status-item-lbl">🟢 Health</span>
+                <span class="status-item-val" style="color: #16A34A;">{{ selected_entry.plant_status or 'Healthy' }}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-item-lbl">⏱️ Last Watered</span>
+                <span class="status-item-val">{{ selected_entry.last_watered_date | format_date if selected_entry.last_watered_date else 'Not set' }}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-item-lbl">🫖 Next Watering</span>
+                <span class="status-item-val">{{ selected_entry.next_watering_date | format_date if selected_entry.next_watering_date else 'Not set' }}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-item-lbl">📍 Location</span>
+                <span class="status-item-val">{{ selected_entry.location or 'Indoor' }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAGS FROM DB RECORD -->
+        <h4 class="detail-section-title">Tags</h4>
+        <div class="tags-list">
+            <span class="tag-pill">{{ selected_entry.category }}</span>
+            {% if selected_entry.plant_name %}
+            <span class="tag-pill">{{ selected_entry.plant_name }}</span>
+            {% endif %}
+            {% if selected_entry.species %}
+            <span class="tag-pill">{{ selected_entry.species }}</span>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <div style="text-align: center; color: #6B7280; padding: 60px 20px;">
+            <p>Select a journal entry from the left list to view details.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- BOTTOM BANNER: JOURNAL TIP -->
+<div class="journal-tip-card">
+    <div class="tip-left">
+        <div class="tip-icon-badge">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+        </div>
+        <div>
+            <h3 class="tip-title">Journal Tip</h3>
+            <p class="tip-text">Regular journaling helps you understand your plants better and track their growth over time.</p>
+        </div>
+    </div>
+    <svg class="tip-illustration" viewBox="0 0 100 60" fill="none">
+        <path d="M10 45 C20 40 40 40 50 45 L50 15 C40 10 20 10 10 15 Z" fill="#ffffff" stroke="#3B82F6" stroke-width="1.5"/>
+        <path d="M90 45 C80 40 60 40 50 45 L50 15 C60 10 80 10 90 15 Z" fill="#ffffff" stroke="#3B82F6" stroke-width="1.5"/>
+        <path d="M72 40 L75 52 L87 52 L90 40 Z" fill="#D97706"/>
+        <path d="M70 38 L92 38 L90 42 L70 42 Z" fill="#B45309"/>
+        <path d="M80 38 C75 25 65 28 72 38" fill="#22C55E"/>
+        <path d="M80 38 C85 22 95 26 88 38" fill="#16A34A"/>
+    </svg>
+</div>
+
+<!-- PAGE FOOTER -->
+<footer class="journal-footer">
+    <div>© 2026 Bloom Space. All rights reserved.</div>
+    <div style="font-weight: 500;">Grow green, live serene. 🌿</div>
+</footer>
+
+<!-- MODAL: ADD JOURNAL ENTRY -->
+<div class="modal" id="add-journal-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">New Journal Entry</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('journal') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Entry Title *</label>
+                <input type="text" name="title" class="form-control" placeholder="e.g. Repotted my Aloe Vera" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Related Plant (Optional)</label>
+                <select name="plant_id" class="form-control">
+                    <option value="">-- None --</option>
+                    {% for p in plants %}
+                    <option value="{{ p.plant_id }}">{{ p.plant_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-control">
+                    <option value="Care">Care</option>
+                    <option value="Feeding">Feeding</option>
+                    <option value="Observation">Observation</option>
+                    <option value="Milestone">Milestone</option>
+                    <option value="Repotting">Repotting</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Note / Details *</label>
+                <textarea name="note" class="form-control" rows="4" placeholder="Record what you observed or did today..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Attach Photos</label>
+                <input type="file" name="photos" class="form-control" multiple accept="image/*">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Save Entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: EDIT JOURNAL ENTRY -->
+{% if selected_entry %}
+<div class="modal" id="edit-journal-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Edit Journal Entry</h3>
+        </div>
+        <form action="{{ url_for('edit_journal', journal_id=selected_entry.journal_id) }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="form-group">
+                <label class="form-label">Entry Title *</label>
+                <input type="text" name="title" class="form-control" value="{{ selected_entry.title }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Related Plant (Optional)</label>
+                <select name="plant_id" class="form-control">
+                    <option value="">-- None --</option>
+                    {% for p in plants %}
+                    <option value="{{ p.plant_id }}" {% if selected_entry.plant_id == p.plant_id %}selected{% endif %}>{{ p.plant_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-control">
+                    <option value="Care" {% if selected_entry.category == 'Care' %}selected{% endif %}>Care</option>
+                    <option value="Feeding" {% if selected_entry.category == 'Feeding' %}selected{% endif %}>Feeding</option>
+                    <option value="Observation" {% if selected_entry.category == 'Observation' %}selected{% endif %}>Observation</option>
+                    <option value="Milestone" {% if selected_entry.category == 'Milestone' %}selected{% endif %}>Milestone</option>
+                    <option value="Repotting" {% if selected_entry.category == 'Repotting' %}selected{% endif %}>Repotting</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Note / Details *</label>
+                <textarea name="note" class="form-control" rows="4" required>{{ selected_entry.note }}</textarea>
+            </div>
+            
+            <!-- CURRENT DB PHOTOS DISPLAY -->
+            {% if selected_photos %}
+            <div class="form-group">
+                <label class="form-label">Current Photos from DB</label>
+                <div class="current-photos-wrapper">
+                    {% for photo in selected_photos %}
+                    <div class="current-photo-item">
+                        <img class="current-photo-img" src="{{ url_for('static', filename='uploads/' + photo) }}" alt="Current Photo">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="form-group">
+                <label class="form-label">Add More Photos</label>
+                <input type="file" name="photos" class="form-control" multiple accept="image/*">
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Update Entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL: DELETE CONFIRMATION UI -->
+{% if selected_entry %}
+<div class="modal" id="delete-journal-modal">
+    <div class="modal-content" style="max-width: 420px; text-align: center; padding: 28px 24px;">
+        <div class="delete-icon-badge" style="width: 52px; height: 52px; border-radius: 50%; background-color: #FEE2E2; color: #DC2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+        </div>
+        
+        <h3 style="font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 8px 0;">Delete Journal Entry?</h3>
+        <p style="font-size: 13.5px; color: #4B5563; margin: 0 0 24px 0; line-height: 1.4;">
+            Are you sure you want to delete <b>"{{ selected_entry.title }}"</b>? This action cannot be undone.
+        </p>
+
+        <form action="{{ url_for('delete_journal', journal_id=selected_entry.journal_id) }}" method="POST" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button type="button" class="btn-secondary" data-close-modal style="flex: 1; padding: 10px 16px;">Cancel</button>
+                <button type="submit" class="btn-danger-confirm" style="flex: 1; background-color: #DC2626; color: #ffffff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;">Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

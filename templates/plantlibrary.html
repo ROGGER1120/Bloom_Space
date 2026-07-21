@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block title %}Plant Library{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/myplants.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/plantlibrary.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- HEADER AND SEARCH FILTERS -->
+<section style="margin-bottom: 24px;">
+    <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">Plant Library <span style="color: var(--primary);">🌿</span></h2>
+    <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Explore a variety of plants and herbs to add to your green space.</p>
+    
+    <div style="margin-bottom: 24px;">
+        <form action="{{ url_for('library') }}" method="GET" class="table-header-row" style="margin: 0; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <!-- Live Search -->
+            <div class="search-container" style="flex-grow: 1; min-width: 200px; position: relative;">
+                <svg class="search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" name="search" class="search-input" style="padding: 8px 12px 8px 36px; font-size: 13.5px;" placeholder="Search plants by name..." value="{{ search_query }}">
+            </div>
+            
+            <!-- Category Filter -->
+            <select name="category" class="select-filter">
+                <option value="All Categories" {% if selected_category == 'All Categories' %}selected{% endif %}>All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}s</option>
+                {% endfor %}
+            </select>
+            
+            <!-- Location Filter (Indoor / Outdoor) -->
+            <select name="location" class="select-filter">
+                <option value="All" {% if selected_location == 'All' %}selected{% endif %}>Indoor / Outdoor</option>
+                <option value="Indoor" {% if selected_location == 'Indoor' %}selected{% endif %}>Indoor</option>
+                <option value="Outdoor" {% if selected_location == 'Outdoor' %}selected{% endif %}>Outdoor</option>
+            </select>
+            
+            <!-- Difficulty Level -->
+            <select name="difficulty" class="select-filter">
+                <option value="All" {% if selected_difficulty == 'All' %}selected{% endif %}>Difficulty Level</option>
+                <option value="Easy" {% if selected_difficulty == 'Easy' %}selected{% endif %}>Easy</option>
+                <option value="Moderate" {% if selected_difficulty == 'Moderate' %}selected{% endif %}>Moderate</option>
+                <option value="Hard" {% if selected_difficulty == 'Hard' %}selected{% endif %}>Hard</option>
+            </select>
+            
+            <button type="submit" class="btn-primary" style="padding: 8px 20px; font-size: 13.5px; border-radius: 20px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                Filter
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- TABS SELECTOR -->
+<section class="schedule-tabs-container" style="margin-bottom: 12px;">
+    <div class="schedule-tabs" style="border-bottom: 1.5px solid var(--border-color); padding-bottom: 8px; margin-bottom: 20px; display: flex; gap: 12px;">
+        <button class="tab-btn {% if active_tab == 'catalog' %}active{% endif %}" data-tab="tab-catalog" style="font-family: 'Outfit', sans-serif;">Library Catalog</button>
+        <button class="tab-btn {% if active_tab == 'requests' %}active{% endif %}" data-tab="tab-requests" style="font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 6px;">
+            Community Suggestions
+            {% if requested_items|length > 0 %}
+            <span style="background-color: var(--primary); color: white; font-size: 11px; padding: 2px 6px; border-radius: 10px; font-weight: 700;">{{ requested_items|length }}</span>
+            {% endif %}
+        </button>
+    </div>
+</section>
+
+<!-- TAB CONTENT 1: catalog -->
+<div class="tab-content {% if active_tab == 'catalog' %}active{% endif %}" id="tab-catalog">
+    <!-- POPULAR PLANTS CATALOGUE -->
+    <section style="margin-bottom: 24px;">
+        <div style="display:flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-secondary);">Popular Plants & Herbs</h3>
+            <span style="font-size: 12px; color: var(--primary); font-weight: bold; cursor: pointer;">View all →</span>
+        </div>
+        
+        <div class="library-grid">
+            {% for item in library_items %}
+            <div class="library-card">
+                <div class="library-img-wrapper">
+                    <!-- Actual Plant Image -->
+                    <img class="library-img" src="{{ url_for('static', filename='images/plants/' + (item.image or 'default_plant.svg')) }}" alt="{{ item.plant_name }}">
+                    <span class="difficulty-badge {{ item.care_level | lower }}">{{ item.care_level }}</span>
+                </div>
+                
+                <div class="library-title">{{ item.plant_name }}</div>
+                <div class="library-botanical">{{ item.botanical_name }}</div>
+                
+                <div class="library-details">
+                    <!-- Sunlight details -->
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fbc02d">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <span>{{ item.sunlight }}</span>
+                    </div>
+                    
+                    <!-- Watering details -->
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--status-water)">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        <span>{{ item.watering }}</span>
+                    </div>
+                </div>
+                
+                <button class="library-btn open-lib-view-btn" 
+                        data-plant-name="{{ item.plant_name }}"
+                        data-botanical-name="{{ item.botanical_name }}"
+                        data-category="{{ item.category }}"
+                        data-image="{{ url_for('static', filename='images/plants/' + (item.image or 'default_plant.svg')) }}"
+                        data-care-level="{{ item.care_level }}"
+                        data-sunlight="{{ item.sunlight }}"
+                        data-watering="{{ item.watering }}"
+                        data-description="{{ item.description }}">
+                    View Details
+                </button>
+            </div>
+            {% else %}
+            <p style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">
+                No plants found matching the search criteria.
+            </p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<!-- TAB CONTENT 2: requests -->
+<div class="tab-content {% if active_tab == 'requests' %}active{% endif %}" id="tab-requests">
+    <section style="margin-bottom: 24px;">
+        <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-secondary);">Suggested by Community</h3>
+            <span style="font-size: 13px; color: var(--text-secondary);">Plants awaiting upvotes to join the main catalog</span>
+        </div>
+        
+        <div class="library-grid">
+            {% for item in requested_items %}
+            <div class="library-card" style="position: relative; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <span class="difficulty-badge {{ item.care_level | lower }}" style="position: static;">{{ item.care_level }}</span>
+                    <span style="background-color: var(--primary-xlight); color: var(--primary); padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 20px;">{{ item.category }}</span>
+                </div>
+                
+                <div class="library-title" style="font-size: 17px; margin-bottom: 2px;">{{ item.plant_name }}</div>
+                <div class="library-botanical" style="margin-bottom: 12px;">{{ item.botanical_name or "N/A" }}</div>
+                
+                <div class="library-details" style="gap: 8px; margin-bottom: 16px;">
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fbc02d">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <span>Sunlight: {{ item.sunlight }}</span>
+                    </div>
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--status-water)">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        <span>Watering: {{ item.watering }}</span>
+                    </div>
+                </div>
+                
+                <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; background-color: var(--bg-main); padding: 10px; border-radius: 8px; margin-bottom: 16px; flex-grow: 1;">
+                    <strong>Description:</strong> {{ item.description or 'No description provided.' }}
+                </div>
+                
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+                    Suggested by <strong>{{ item.requester_name }}</strong> on {{ item.created_at[:10] }}
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: auto;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">
+                            Votes: <span style="color: var(--primary);">{{ item.votes_count }}</span>/3
+                        </div>
+                        <div style="display: flex; gap: 4px;">
+                            <span class="vote-dot {% if item.votes_count >= 1 %}filled{% endif %}"></span>
+                            <span class="vote-dot {% if item.votes_count >= 2 %}filled{% endif %}"></span>
+                            <span class="vote-dot {% if item.votes_count >= 3 %}filled{% endif %}"></span>
+                        </div>
+                    </div>
+                    
+                    {% if item.has_voted > 0 %}
+                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 12px; border-radius: 12px; display: flex; align-items: center; gap: 4px; cursor: default; background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-secondary);" disabled>
+                        ✓ Upvoted
+                    </button>
+                    {% else %}
+                    <form action="{{ url_for('vote_plant_request', request_id=item.request_id) }}" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-primary" style="padding: 6px 12px; font-size: 12px; border-radius: 12px; display: flex; align-items: center; gap: 4px;">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                            Upvote
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <p style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">
+                No plant requests pending. Be the first to suggest one!
+            </p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<!-- BANNER BOTTOM -->
+<div class="library-banner">
+    <div class="banner-text">
+        <h3>Can't find the plant you're looking for?</h3>
+        <p>We're always adding new plants to our library.</p>
+    </div>
+    <button class="btn-primary" style="padding: 10px 24px; border-radius: 20px; display: flex; align-items: center; gap: 8px;" data-open-modal="request-plant-modal">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2.5-1.5 6-3.5 8.5A7 7 0 0 1 11 20z"></path>
+            <line x1="19" y1="13" x2="19" y2="19"></line>
+            <line x1="16" y1="16" x2="22" y2="16"></line>
+        </svg>
+        Request a Plant
+    </button>
+</div>
+
+<!-- MODAL: VIEW LIBRARY PLANT DETAILS -->
+<div class="modal" id="view-library-modal">
+    <div class="modal-content" style="max-width: 440px; padding: 0; overflow: hidden; border-radius: var(--radius-lg);">
+        <!-- Large Plant Photo at top -->
+        <div style="position: relative; width: 100%; height: 200px; background-color: var(--bg-main);">
+            <img id="lib-view-img" src="" alt="" style="width: 100%; height: 100%; object-fit: cover;">
+            <span class="modal-close" data-close-modal style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(0,0,0,0.5); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; z-index: 10;">&times;</span>
+        </div>
+        
+        <div style="padding: 24px;">
+            <!-- Title & Care Level Badge row -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                <div style="text-align: left;">
+                    <h3 id="lib-view-name" style="font-size: 22px; font-weight: 700; margin: 0; color: var(--text-primary);"></h3>
+                    <div id="lib-view-botanical" style="font-size: 13.5px; color: var(--text-secondary); font-style: italic; margin-top: 4px;"></div>
+                </div>
+                <span id="lib-view-care-badge" class="difficulty-badge"></span>
+            </div>
+            
+            <!-- Three Grid items -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
+                <!-- Watering status -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--status-water)" stroke-width="2.5">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        <span>Watering</span>
+                    </div>
+                    <strong id="lib-view-watering" style="font-size: 11.5px; color: var(--text-primary); display: block; overflow: hidden; text-overflow: ellipsis;"></strong>
+                </div>
+                
+                <!-- Sunlight -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fbc02d" stroke-width="2.5">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <span>Sunlight</span>
+                    </div>
+                    <strong id="lib-view-sunlight" style="font-size: 11.5px; color: var(--text-primary); display: block; overflow: hidden; text-overflow: ellipsis;"></strong>
+                </div>
+                
+                <!-- Care Level -->
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--primary)" stroke-width="2.5">
+                            <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
+                        </svg>
+                        <span>Care Level</span>
+                    </div>
+                    <strong id="lib-view-care" style="font-size: 11.5px; color: var(--text-primary); display: block;"></strong>
+                </div>
+            </div>
+            
+            <!-- Care Tips Card -->
+            <div style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: left; display: flex; align-items: center; gap: 12px; margin-bottom: 24px; position: relative; overflow: hidden; box-shadow: var(--shadow-sm);">
+                <div style="flex-grow: 1; z-index: 2;">
+                    <h4 style="font-size: 13px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary);">Care Tips</h4>
+                    <p id="lib-view-description" style="font-size: 12.5px; color: var(--text-secondary); margin: 0; line-height: 1.5;"></p>
+                </div>
+                <div style="width: 50px; height: 50px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background-color: var(--primary-xlight); border-radius: 50%; z-index: 1;">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--primary)" stroke-width="1.8">
+                        <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <!-- Add to Collection Button -->
+            <a href="/myplants" class="btn-primary" style="width: 100%; padding: 12px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; background-color: var(--primary); color: white; text-decoration: none; box-sizing: border-box; transition: all var(--transition-fast);">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Add to My Collection
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: REQUEST A PLANT -->
+<div class="modal" id="request-plant-modal">
+    <div class="modal-content" style="max-width: 500px; border-radius: var(--radius-lg); padding: 24px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Request a New Plant</h3>
+            <span class="modal-close" data-close-modal>&times;</span>
+        </div>
+        <form action="{{ url_for('request_plant') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="form-group">
+                <label class="form-label">Plant Common Name *</label>
+                <input type="text" name="plant_name" class="form-control" placeholder="e.g. Monstera Deliciosa" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Botanical / Scientific Name</label>
+                <input type="text" name="botanical_name" class="form-control" placeholder="e.g. Monstera deliciosa">
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Category *</label>
+                    <select name="category" class="form-control" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Care Level *</label>
+                    <select name="care_level" class="form-control" required>
+                        <option value="Easy">Easy</option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Hard">Hard</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Sunlight Requirement *</label>
+                    <input type="text" name="sunlight" class="form-control" placeholder="e.g. Bright Indirect Light" required>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Watering Requirement *</label>
+                    <input type="text" name="watering" class="form-control" placeholder="e.g. Water every 7-10 days" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description / Care Tips</label>
+                <textarea name="description" class="form-control" placeholder="Briefly describe the plant and share any care tips you know..." style="height: 80px; resize: vertical;"></textarea>
+            </div>
+            
+            <div class="modal-footer" style="padding-top: 16px;">
+                <button type="button" class="btn-secondary" data-close-modal style="padding: 10px 20px; border-radius: 20px;">Cancel</button>
+                <button type="submit" class="btn-primary" style="padding: 10px 24px; border-radius: 20px;">Submit Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const libModal = document.getElementById('view-library-modal');
+        const libImg = document.getElementById('lib-view-img');
+        const libName = document.getElementById('lib-view-name');
+        const libBotanical = document.getElementById('lib-view-botanical');
+        const libCareBadge = document.getElementById('lib-view-care-badge');
+        const libWatering = document.getElementById('lib-view-watering');
+        const libSunlight = document.getElementById('lib-view-sunlight');
+        const libCare = document.getElementById('lib-view-care');
+        const libDescription = document.getElementById('lib-view-description');
+        
+        document.querySelectorAll('.open-lib-view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const name = btn.getAttribute('data-plant-name');
+                const botanical = btn.getAttribute('data-botanical-name');
+                const category = btn.getAttribute('data-category');
+                const img = btn.getAttribute('data-image');
+                const careLevel = btn.getAttribute('data-care-level');
+                const sunlight = btn.getAttribute('data-sunlight');
+                const watering = btn.getAttribute('data-watering');
+                const description = btn.getAttribute('data-description');
+                
+                libImg.src = img;
+                libImg.alt = name;
+                libName.textContent = name;
+                libBotanical.textContent = botanical || category;
+                
+                // Care level badge
+                libCareBadge.className = 'difficulty-badge ' + careLevel.toLowerCase();
+                libCareBadge.textContent = careLevel;
+                libCareBadge.style.position = 'static'; // reset absolute layout in modal header
+                
+                // Shorten text if too long for grid cells
+                libWatering.textContent = watering.replace('Water every ', '');
+                libWatering.title = watering;
+                libSunlight.textContent = sunlight;
+                libSunlight.title = sunlight;
+                libCare.textContent = careLevel;
+                
+                libDescription.textContent = description;
+                
+                libModal.classList.add('show');
+            });
+        });
+
+        // Preserve active tab state in browser history if tab changes
+        const tabButtons = document.querySelectorAll('.schedule-tabs .tab-btn');
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.getAttribute('data-tab').replace('tab-', '');
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tabName);
+                window.history.pushState({}, '', url);
+            });
+        });
+    });
+</script>
+{% endblock %}

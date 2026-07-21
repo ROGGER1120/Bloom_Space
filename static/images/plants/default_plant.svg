@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <rect width="100" height="100" fill="none"/>
+    <g transform="translate(0, 5)">
+        <!-- Pot -->
+        <path d="M35 75 L65 75 L60 92 L40 92 Z" fill="#b07d62" stroke="#8d5b4c" stroke-width="1.5"/>
+        <rect x="32" y="70" width="36" height="6" rx="2" fill="#8d5b4c"/>
+        
+        <!-- Soil -->
+        <ellipse cx="50" cy="71" rx="16" ry="3" fill="#5c4033"/>
+        
+        <!-- Leaves base stem -->
+        <path d="M50 71 L50 45" stroke="#2e7d32" stroke-width="3" stroke-linecap="round"/>
+        
+        <!-- Left Leaves -->
+        <path d="M50 62 C40 55 35 48 30 45 C38 48 48 55 50 62 Z" fill="#81c784"/>
+        <path d="M50 50 C35 42 30 35 25 30 C35 32 45 42 50 50 Z" fill="#81c784"/>
+        
+        <!-- Right Leaves -->
+        <path d="M50 62 C60 55 65 48 70 45 C62 48 52 55 50 62 Z" fill="#2e7d32"/>
+        <path d="M50 50 C65 42 70 35 75 30 C65 32 55 42 50 50 Z" fill="#2e7d32"/>
+        
+        <!-- Top Leaves -->
+        <path d="M50 45 C45 30 48 20 50 10 C52 20 55 30 50 45 Z" fill="#81c784"/>
+        
+        
+    </g>
+</svg>

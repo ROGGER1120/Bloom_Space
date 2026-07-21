@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
+{% endblock %}
+
+{% block content %}
+<section style="margin-bottom: 24px;">
+    <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 6px;">Settings</h2>
+    <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Choose a topic to manage your preferences and app settings.</p>
+    
+    <div class="settings-menu">
+        <!-- Account & Profile -->
+        <a class="settings-card-item" href="{{ url_for('profile') }}">
+            <div class="settings-icon-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Account & Profile</span>
+                <p class="settings-desc">Manage your personal information, profile details and account preferences.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </a>
+        
+        <!-- Notifications -->
+        <div class="settings-card-item" onclick="alert('Notification Settings:\n\nWatering reminders: Enabled\nGarden logs summary: Enabled\nEmail alerts: Disabled')">
+            <div class="settings-icon-box" style="background-color: var(--status-water-bg); color: var(--status-water);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Notifications</span>
+                <p class="settings-desc">Manage notification preferences and reminder settings.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </div>
+        
+        <!-- Plants & Care -->
+        <a class="settings-card-item" href="{{ url_for('myplants') }}">
+            <div class="settings-icon-box" style="background-color: var(--primary-xlight); color: var(--primary);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Plants & Care</span>
+                <p class="settings-desc">Set your care preferences, default plant view and care tips.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </a>
+        
+        <!-- Appearance (With Active Dark Mode Toggle) -->
+        <div class="settings-card-item" style="cursor: default;">
+            <div class="settings-icon-box" style="background-color: #fff8e1; color: #ffb300;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Appearance</span>
+                <p class="settings-desc">Customize the app theme (Dark Mode), language and display preferences.</p>
+            </div>
+            <!-- Sleek CSS Switch -->
+            <label class="switch" style="align-self: center;">
+                <input type="checkbox" id="theme-toggle" {% if current_user and current_user.preferences.dark_mode %}checked{% endif %}>
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <!-- Data & Backup -->
+        <div class="settings-card-item" onclick="alert('Database backup completed successfully!\nFile: bloomspace_backup.db')">
+            <div class="settings-icon-box" style="background-color: var(--status-healthy-bg); color: var(--status-healthy);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Data & Backup</span>
+                <p class="settings-desc">Backup your data, restore or export your information.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </div>
+        
+        <!-- Privacy & Security -->
+        <div class="settings-card-item" onclick="alert('Change Password feature is currently locked. Contact support.')">
+            <div class="settings-icon-box" style="background-color: var(--status-attention-bg); color: var(--status-attention);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Privacy & Security</span>
+                <p class="settings-desc">Manage your privacy settings and account security.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </div>
+        
+        <!-- Support & About -->
+        <div class="settings-card-item" onclick="alert('Bloom Space - Smart Indoor Plant Care System\n\nDeveloped as a BCA Final-Year Project.\nGuides: College Academic Reviewers\nYear: 2026')">
+            <div class="settings-icon-box" style="background-color: var(--tag-milestone-bg); color: var(--tag-milestone);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title">Support & About</span>
+                <p class="settings-desc">Get help, view app information, guides, and college academic details.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </div>
+        
+        <!-- Logout -->
+        <a class="settings-card-item" href="{{ url_for('logout_confirm') }}">
+            <div class="settings-icon-box" style="background-color: var(--status-attention-bg); color: var(--status-attention);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+            <div class="settings-text-box">
+                <span class="settings-title" style="color: var(--status-attention);">Logout</span>
+                <p class="settings-desc">Sign out from your account.</p>
+            </div>
+            <span class="settings-arrow">→</span>
+        </a>
+    </div>
+</section>
+{% endblock %}
