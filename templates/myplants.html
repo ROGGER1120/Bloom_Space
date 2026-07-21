@@ -231,7 +231,14 @@
             </div>
             <div class="form-group">
                 <label class="form-label">Species / Category</label>
-                <input type="text" name="species" id="myplants-species" class="form-control" placeholder="e.g. Succulent, Indoor Plant">
+                <select name="species" id="myplants-species" class="form-control">
+                    <option value="">-- Select Species / Category --</option>
+                    {% for category in category_options %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                    <option value="Other">Other</option>
+                </select>
+                <input type="text" name="species_other" id="myplants-species-other" class="form-control" placeholder="Enter your species / category" style="display: none; margin-top: 10px;">
             </div>
             <div class="form-group">
                 <label class="form-label">Watering Frequency (Every X Days) *</label>
@@ -275,7 +282,14 @@
             </div>
             <div class="form-group">
                 <label class="form-label">Species / Category</label>
-                <input type="text" name="species" class="form-control">
+                <select name="species" id="edit-plant-species" class="form-control">
+                    <option value="">-- Select Species / Category --</option>
+                    {% for category in category_options %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                    <option value="Other">Other</option>
+                </select>
+                <input type="text" name="species_other" id="edit-plant-species-other" class="form-control" placeholder="Enter your species / category" style="display: none; margin-top: 10px;">
             </div>
             <div class="form-group">
                 <label class="form-label">Watering Frequency (Every X Days) *</label>

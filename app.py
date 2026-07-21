@@ -4,6 +4,7 @@ import json
 import requests
 import calendar
 from datetime import datetime, timedelta
+from zoneinfo import available_timezones
 from flask import Flask, render_template, request, redirect, url_for, session, g, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -118,6 +119,156 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated_function
+
+
+DEFAULT_PLANT_CATEGORIES = [
+    'Indoor Plant',
+    'Succulent',
+    'Flowering Plant',
+    'Edible Plant',
+    'Climber',
+    'Herb'
+]
+
+DEFAULT_PROFILE_TIMEZONE = 'Asia/Kolkata'
+
+
+def get_plant_category_options(db):
+    library_categories = [
+        row['category'].strip()
+        for row in db.execute(
+            "SELECT DISTINCT category FROM plant_library WHERE category IS NOT NULL AND TRIM(category) != '' ORDER BY category"
+        ).fetchall()
+    ]
+    ordered_defaults = [category for category in DEFAULT_PLANT_CATEGORIES if category in library_categories]
+    extra_categories = [category for category in library_categories if category not in DEFAULT_PLANT_CATEGORIES]
+    missing_defaults = [category for category in DEFAULT_PLANT_CATEGORIES if category not in library_categories]
+    return ordered_defaults + extra_categories + missing_defaults
+
+
+def resolve_species_value(form):
+    selected_species = (form.get('species') or '').strip()
+    custom_species = (form.get('species_other') or '').strip()
+
+    if selected_species == 'Other':
+        return custom_species
+    if selected_species:
+        return selected_species
+    return custom_species
+
+
+def get_timezone_options(current_timezone=''):
+    try:
+        timezone_options = sorted(available_timezones())
+    except Exception:
+        timezone_options = []
+
+    has_legacy_value = bool(current_timezone and current_timezone not in timezone_options)
+    if has_legacy_value:
+        timezone_options.insert(0, current_timezone)
+
+    if DEFAULT_PROFILE_TIMEZONE not in timezone_options:
+        timezone_options.insert(1 if has_legacy_value else 0, DEFAULT_PROFILE_TIMEZONE)
+
+    return timezone_options
+
+
+def get_month_range(reference_dt=None):
+    current_dt = reference_dt or datetime.now()
+    month_start = current_dt.replace(day=1).date()
+    _, last_day = calendar.monthrange(month_start.year, month_start.month)
+    month_end = current_dt.replace(day=last_day).date()
+    return month_start.isoformat(), month_end.isoformat()
+
+
+def get_watering_action_count(db, user_id, start_date=None, end_date=None):
+    query = """
+        SELECT COUNT(*)
+        FROM garden_journal
+        WHERE user_id = ? AND title LIKE 'Watered %'
+    """
+    params = [user_id]
+
+    if start_date:
+        query += " AND date(created_at) >= ?"
+        params.append(start_date)
+    if end_date:
+        query += " AND date(created_at) <= ?"
+        params.append(end_date)
+
+    return db.execute(query, params).fetchone()[0]
+
+
+def get_recent_care_activities(db, user_id, limit=6):
+    return db.execute("""
+        SELECT
+            CASE WHEN j.title LIKE 'Watered %' THEN 'watering' ELSE 'journal' END AS type,
+            j.title AS name,
+            COALESCE(j.category, 'Activity') AS detail,
+            j.created_at
+        FROM garden_journal j
+        WHERE j.user_id = ?
+        ORDER BY datetime(j.created_at) DESC, j.journal_id DESC
+        LIMIT ?
+    """, (user_id, limit)).fetchall()
+
+
+def get_watering_trend(db, user_id, reference_dt=None, days=7):
+    current_dt = reference_dt or datetime.now()
+    today = current_dt.date()
+    start_day = today - timedelta(days=days - 1)
+
+    rows = db.execute("""
+        SELECT date(created_at) AS activity_date, COUNT(*) AS total
+        FROM garden_journal
+        WHERE user_id = ?
+          AND title LIKE 'Watered %'
+          AND date(created_at) BETWEEN ? AND ?
+        GROUP BY date(created_at)
+    """, (user_id, start_day.isoformat(), today.isoformat())).fetchall()
+    counts_by_day = {row['activity_date']: row['total'] for row in rows}
+
+    dates = [start_day + timedelta(days=index) for index in range(days)]
+    max_count = max([counts_by_day.get(day.isoformat(), 0) for day in dates], default=0)
+
+    trend = []
+    for day in dates:
+        count = counts_by_day.get(day.isoformat(), 0)
+        if max_count > 0:
+            height_pct = max(12, round((count / max_count) * 95)) if count > 0 else 0
+        else:
+            height_pct = 0
+
+        trend.append({
+            'label': 'Today' if day == today else day.strftime('%a'),
+            'count': count,
+            'height_pct': height_pct,
+            'is_today': day == today
+        })
+
+    return trend
+
+
+def get_care_streak_days(db, user_id, reference_dt=None):
+    current_dt = reference_dt or datetime.now()
+    cursor_day = current_dt.date()
+
+    activity_dates = {
+        row['activity_date']
+        for row in db.execute("""
+            SELECT DISTINCT date(created_at) AS activity_date
+            FROM garden_journal
+            WHERE user_id = ?
+        """, (user_id,)).fetchall()
+        if row['activity_date']
+    }
+
+    streak = 0
+    while cursor_day.isoformat() in activity_dates:
+        streak += 1
+        cursor_day -= timedelta(days=1)
+
+    return streak
 
 # Context Processor for User Info (available in all templates)
 @app.context_processor
@@ -578,9 +729,6 @@ def dashboard():
     db = get_db()
     user_id = session['user_id']
     
-    # Auto seed database if user has no plants
-    ensure_user_data_seeded(db, user_id)
-    
     # 1. Fetch plants counts
     total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
     
@@ -594,6 +742,9 @@ def dashboard():
         SELECT COUNT(*) FROM my_plants 
         WHERE user_id = ? AND date_added >= ?
     """, (user_id, start_of_month)).fetchone()[0]
+    
+    # Fetch starter plants for onboarding wizard when total_plants == 0
+    starter_plants = db.execute("SELECT * FROM plant_library LIMIT 4").fetchall()
     
     # --- Dynamic Monthly Progress Calculation ---
     current_date = datetime.now()
@@ -617,12 +768,8 @@ def dashboard():
     start_date = f"{selected_month}-01"
     end_date = f"{selected_month}-{last_day:02d}"
     
-    # Query completed tasks count
-    tasks_completed_month = db.execute("""
-        SELECT COUNT(*) FROM watering_schedule ws
-        JOIN my_plants mp ON ws.plant_id = mp.plant_id
-        WHERE mp.user_id = ? AND ws.status = 'Completed' AND ws.watering_date >= ? AND ws.watering_date <= ?
-    """, (user_id, start_date, end_date)).fetchone()[0]
+    # Query completed watering actions count
+    tasks_completed_month = get_watering_action_count(db, user_id, start_date, end_date)
     
     # Estimate water used (0.33 Liters per completed watering task)
     water_used_month = round(tasks_completed_month * 0.33, 1)
@@ -696,7 +843,8 @@ def dashboard():
     
     return render_template('dashboard.html', stats=stats, upcoming_tasks=upcoming_tasks, 
                            recent_activities=recent_activities, my_plants=my_plants,
-                           today_tasks=today_tasks, month_options=month_options)
+                           today_tasks=today_tasks, month_options=month_options,
+                           starter_plants=starter_plants)
 
 
 @app.route('/api/weather')
@@ -801,9 +949,17 @@ def myplants():
     
     # Fetch plant library names for Add Plant dropdown helper
     lib_names = db.execute("SELECT plant_name, category, sunlight, watering, care_level FROM plant_library").fetchall()
+    category_options = get_plant_category_options(db)
     
-    return render_template('myplants.html', plants=plants, stats=stats, lib_names=lib_names, 
-                           search_query=search_query, status_filter=status_filter)
+    return render_template(
+        'myplants.html',
+        plants=plants,
+        stats=stats,
+        lib_names=lib_names,
+        category_options=category_options,
+        search_query=search_query,
+        status_filter=status_filter
+    )
 
 @app.route('/myplants/add', methods=['POST'])
 @login_required
@@ -812,7 +968,7 @@ def add_plant():
     user_id = session['user_id']
     
     plant_name = request.form.get('plant_name')
-    species = request.form.get('species', '')
+    species = resolve_species_value(request.form)
     watering_frequency = request.form.get('watering_frequency')
     sunlight = request.form.get('sunlight', '')
     location = request.form.get('location', 'Indoor')
@@ -880,6 +1036,82 @@ def add_plant():
         
     return redirect(url_for('myplants'))
 
+@app.route('/myplants/add-starter', methods=['POST'])
+@login_required
+def add_starter_plant():
+    db = get_db()
+    user_id = session['user_id']
+    plant_name = request.form.get('plant_name')
+    
+    if not plant_name:
+        flash('Plant name is required.', 'error')
+        return redirect(url_for('dashboard'))
+        
+    catalog_item = db.execute("SELECT * FROM plant_library WHERE plant_name = ?", (plant_name,)).fetchone()
+    
+    if catalog_item:
+        species = catalog_item['category']
+        sunlight = catalog_item['sunlight']
+        image = catalog_item['image']
+        w_str = catalog_item['watering'].lower()
+        if '1-2' in w_str or 'daily' in w_str:
+            freq = 2
+        elif '2-3' in w_str:
+            freq = 3
+        elif '5-7' in w_str:
+            freq = 6
+        elif '7-10' in w_str:
+            freq = 7
+        elif '10-14' in w_str:
+            freq = 12
+        else:
+            freq = 5
+    else:
+        species = 'Indoor Plant'
+        sunlight = 'Bright Indirect Light'
+        image = 'default_plant.svg'
+        freq = 7
+        
+    location = 'Indoor'
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    next_w_str = (datetime.now() + timedelta(days=freq)).strftime('%Y-%m-%d')
+    
+    try:
+        cursor = db.cursor()
+        cursor.execute("""
+            INSERT INTO my_plants (user_id, plant_name, species, watering_frequency, sunlight, image, location, last_watered_date, next_watering_date, status, date_added)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (user_id, plant_name, species, freq, sunlight, image, location, today_str, next_w_str, 'Healthy', today_str))
+        
+        plant_id = cursor.lastrowid
+        
+        cursor.execute("""
+            INSERT INTO watering_schedule (plant_id, watering_date, status)
+            VALUES (?, ?, ?)
+        """, (plant_id, next_w_str, 'Pending'))
+        
+        cursor.execute("""
+            INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (user_id, plant_id, f"Welcomed {plant_name} to your garden! 🎉", 
+              f"Added {plant_name} as your starter plant. Next watering is scheduled in {freq} days.", 
+              json.dumps([]), 'Milestone', datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
+              
+        cursor.execute("""
+            INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
+            VALUES (?, ?, ?, ?, 'success', 0, ?)
+        """, (user_id, plant_id, 'Starter Plant Added!', 
+              f"{plant_name} is now part of your garden!", 
+              datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
+              
+        db.commit()
+        flash(f'Awesome! {plant_name} was added to your garden. 🌱', 'success')
+    except Exception as e:
+        db.rollback()
+        flash(f'Error adding starter plant: {str(e)}', 'error')
+        
+    return redirect(url_for('dashboard'))
+
 @app.route('/myplants/edit/<int:plant_id>', methods=['POST'])
 @login_required
 def edit_plant(plant_id):
@@ -893,7 +1125,7 @@ def edit_plant(plant_id):
         return redirect(url_for('myplants'))
         
     plant_name = request.form.get('plant_name')
-    species = request.form.get('species', '')
+    species = resolve_species_value(request.form)
     watering_frequency = request.form.get('watering_frequency')
     sunlight = request.form.get('sunlight', '')
     location = request.form.get('location', 'Indoor')
@@ -1573,19 +1805,17 @@ def edit_journal(journal_id):
 def profile():
     db = get_db()
     user_id = session['user_id']
+    existing_user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
     
     if request.method == 'POST':
         form_type = request.form.get('form_type', 'all')
-        
-        # Get existing user data from DB
-        existing_user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
-        
+
         full_name = request.form.get('full_name', existing_user['full_name'])
         email = request.form.get('email', existing_user['email'])
         bio = request.form.get('bio', existing_user['bio'] or '')
         phone = request.form.get('phone', existing_user['phone'] or '')
         location = request.form.get('location', existing_user['location'] or '')
-        timezone = request.form.get('timezone', existing_user['timezone'] or '')
+        timezone = request.form.get('timezone', existing_user['timezone'] or DEFAULT_PROFILE_TIMEZONE).strip()
         
         # Parse existing preferences
         existing_pref = {}
@@ -1636,14 +1866,18 @@ def profile():
             
         return redirect(url_for('profile'))
         
+    month_start, month_end = get_month_range()
+
     # Get achievements and task counts
     total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
     total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
-    completed_tasks = db.execute("""
-        SELECT COUNT(*) FROM watering_schedule s
-        JOIN my_plants p ON s.plant_id = p.plant_id
-        WHERE p.user_id = ? AND s.status = 'Completed'
-    """, (user_id,)).fetchone()[0]
+    journals_this_month = db.execute("""
+        SELECT COUNT(*)
+        FROM garden_journal
+        WHERE user_id = ? AND date(created_at) BETWEEN ? AND ?
+    """, (user_id, month_start, month_end)).fetchone()[0]
+    completed_tasks_total = get_watering_action_count(db, user_id)
+    completed_tasks_month = get_watering_action_count(db, user_id, month_start, month_end)
     
     # Fake achievements logic for beautiful presentation
     achievements = []
@@ -1653,20 +1887,30 @@ def profile():
         achievements.append({'title': 'Botanist Companion', 'desc': 'Added 10 plants.'})
     if total_journals >= 5:
         achievements.append({'title': 'Green Diary', 'desc': 'Written 5 journal entries.'})
-    if completed_tasks >= 10:
+    if completed_tasks_total >= 10:
         achievements.append({'title': 'Hydration Hero', 'desc': 'Completed 10 watering tasks.'})
     if len(achievements) < 5:
         achievements.append({'title': 'First Step', 'desc': 'Signed up on Bloom Space.'})
         
     stats = {
         'plants': total_plants,
-        'journals': total_journals,
-        'tasks_completed': completed_tasks,
+        'journals_total': total_journals,
+        'journals_this_month': journals_this_month,
+        'tasks_completed_month': completed_tasks_month,
         'achievements_count': len(achievements),
-        'waterings_done': max(48, completed_tasks)
+        'waterings_done_total': completed_tasks_total
     }
     
-    return render_template('profile.html', stats=stats, achievements=achievements)
+    current_timezone = existing_user['timezone'] or DEFAULT_PROFILE_TIMEZONE
+    timezone_options = get_timezone_options(current_timezone)
+
+    return render_template(
+        'profile.html',
+        stats=stats,
+        achievements=achievements,
+        timezone_options=timezone_options,
+        default_profile_timezone=DEFAULT_PROFILE_TIMEZONE
+    )
 
 # --- OVERALL STATS DASHBOARD MODULE ---
 
@@ -1678,14 +1922,11 @@ def stats_dashboard():
     
     total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
     total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
-    completed_tasks = db.execute("""
-        SELECT COUNT(*) FROM watering_schedule s
-        JOIN my_plants p ON s.plant_id = p.plant_id
-        WHERE p.user_id = ? AND s.status = 'Completed'
-    """, (user_id,)).fetchone()[0]
+    completed_tasks = get_watering_action_count(db, user_id)
     
     # Health distribution
     healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND (status = 'Healthy' OR status IS NULL)", (user_id,)).fetchone()[0]
+    needs_water_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Water'", (user_id,)).fetchone()[0]
     attention_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
     
     # Journal categories breakdown
@@ -1695,21 +1936,18 @@ def stats_dashboard():
     milestone_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Milestone'", (user_id,)).fetchone()[0]
     repotting_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Repotting'", (user_id,)).fetchone()[0]
 
-    # Recent activity log
-    recent_activities = db.execute("""
-        SELECT 'journal' as type, title as name, category as detail, created_at FROM garden_journal WHERE user_id = ?
-        UNION ALL
-        SELECT 'watering' as type, p.plant_name as name, s.status as detail, p.last_watered_date as created_at 
-        FROM watering_schedule s JOIN my_plants p ON s.plant_id = p.plant_id WHERE p.user_id = ? AND p.last_watered_date IS NOT NULL
-        ORDER BY created_at DESC LIMIT 6
-    """, (user_id, user_id)).fetchall()
+    # Recent activity log and activity metrics
+    recent_activities = get_recent_care_activities(db, user_id)
+    watering_trend = get_watering_trend(db, user_id)
+    care_streak_days = get_care_streak_days(db, user_id)
 
     stats = {
         'plants': total_plants,
         'journals': total_journals,
         'tasks_completed': completed_tasks,
-        'waterings_done': max(48, completed_tasks),
+        'waterings_done': completed_tasks,
         'healthy_plants': healthy_plants,
+        'needs_water_plants': needs_water_plants,
         'attention_plants': attention_plants,
         'health_rate': round((healthy_plants / max(1, total_plants)) * 100),
         'care_entries': care_entries,
@@ -1722,10 +1960,18 @@ def stats_dashboard():
         'obs_pct': round((obs_entries / max(1, total_journals)) * 100),
         'milestone_pct': round((milestone_entries / max(1, total_journals)) * 100),
         'healthy_pct': round((healthy_plants / max(1, total_plants)) * 100),
+        'needs_water_pct': round((needs_water_plants / max(1, total_plants)) * 100),
         'attention_pct': round((attention_plants / max(1, total_plants)) * 100)
     }
     
-    return render_template('stats.html', stats=stats, recent_activities=recent_activities, datetime_now=datetime.now())
+    return render_template(
+        'stats.html',
+        stats=stats,
+        recent_activities=recent_activities,
+        watering_trend=watering_trend,
+        care_streak_days=care_streak_days,
+        datetime_now=datetime.now()
+    )
 
 # --- SETTINGS MODULE ---
 
@@ -1880,9 +2126,6 @@ def change_password():
 def get_notifications():
     db = get_db()
     user_id = session['user_id']
-    
-    # Auto seed notifications if the table is empty for the user
-    ensure_user_notifications_seeded(db, user_id)
     
     # Check and dynamically generate notifications for overdue or scheduled tasks
     check_and_generate_dynamic_notifications(db, user_id)

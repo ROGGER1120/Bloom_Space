@@ -7,6 +7,72 @@
 {% endblock %}
 
 {% block content %}
+{% if stats.total == 0 %}
+<!-- NEW USER ONBOARDING BANNER -->
+<section class="onboarding-banner">
+    <div class="onboarding-header">
+        <div class="onboarding-badge">🌱 Welcome to Bloom Space!</div>
+        <h1 class="onboarding-title">Set Up Your Garden</h1>
+        <p class="onboarding-subtitle">Your garden is currently empty. Follow these simple steps to start tracking and caring for your plants!</p>
+    </div>
+    
+    <div class="onboarding-steps">
+        <div class="step-card">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <h3>Explore Plant Library</h3>
+                <p>Browse detailed care guides, sunlight requirements, and watering instructions for popular plant species.</p>
+                <a href="{{ url_for('library') }}" class="step-link">Browse Catalog &rarr;</a>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <h3>Add Your First Plant</h3>
+                <p>Pick starter plants from our collection below with 1 click, or add a custom plant from your home.</p>
+                <a href="{{ url_for('myplants') }}" class="step-link">Go to My Plants &rarr;</a>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <h3>Smart Schedules & Journal</h3>
+                <p>Bloom Space automatically calculates watering due dates, sends reminder alerts, and logs growth notes.</p>
+                <a href="{{ url_for('journal') }}" class="step-link">Open Journal &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Starter Plants Picker -->
+    <div class="starter-plants-section">
+        <div class="starter-section-header">
+            <h3>🌿 Quick Start: Pick Starter Plants</h3>
+            <p>Click below to instantly add a plant to your garden profile:</p>
+        </div>
+        
+        <div class="starter-grid">
+            {% for plant in starter_plants %}
+            <div class="starter-card">
+                <img src="{{ url_for('static', filename='images/plants/' + (plant.image or 'default_plant.svg')) }}" alt="{{ plant.plant_name }}" class="starter-img">
+                <div class="starter-info">
+                    <h4 class="starter-name">{{ plant.plant_name }}</h4>
+                    <div class="starter-meta">{{ plant.category }} • {{ plant.care_level }}</div>
+                    <div class="starter-desc">{{ plant.watering }}</div>
+                </div>
+                <form action="{{ url_for('add_starter_plant') }}" method="POST" class="starter-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="plant_name" value="{{ plant.plant_name }}">
+                    <button type="submit" class="add-starter-btn">+ Add to My Garden</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
 <!-- SUMMARY CARDS ROW -->
 <section class="stats-container">
     <!-- Total Plants -->

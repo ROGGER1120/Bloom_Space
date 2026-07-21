@@ -97,7 +97,7 @@
                     <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
             </div>
-            <span class="stat-val">{{ stats.journals }}</span>
+            <span class="stat-val">{{ stats.journals_this_month }}</span>
             <span class="stat-lbl">Journal Entries</span>
             <span class="stat-sub">This month</span>
         </div>
@@ -109,7 +109,7 @@
                     <polyline points="9 11 12 14 22 4"></polyline>
                 </svg>
             </div>
-            <span class="stat-val">{{ stats.tasks_completed }}</span>
+            <span class="stat-val">{{ stats.tasks_completed_month }}</span>
             <span class="stat-lbl">Tasks Completed</span>
             <span class="stat-sub">This month</span>
         </div>
@@ -194,7 +194,7 @@
                     </svg>
                     <span>Timezone</span>
                 </div>
-                <span class="info-row-val">{{ current_user.timezone or '(GMT+05:30) India Standard Time (IST)' }}</span>
+                <span class="info-row-val">{{ current_user.timezone or default_profile_timezone }}</span>
             </div>
         </div>
         
@@ -292,7 +292,7 @@
                         </svg>
                     </div>
                     <div class="overview-info">
-                        <span class="overview-val">{{ stats.waterings_done }}</span>
+                        <span class="overview-val">{{ stats.waterings_done_total }}</span>
                         <span class="overview-lbl">Watering Done</span>
                     </div>
                 </div>
@@ -307,7 +307,7 @@
                         </svg>
                     </div>
                     <div class="overview-info">
-                        <span class="overview-val">{{ stats.journals }}</span>
+                        <span class="overview-val">{{ stats.journals_total }}</span>
                         <span class="overview-lbl">Journal Entries</span>
                     </div>
                 </div>
@@ -321,8 +321,8 @@
                         </svg>
                     </div>
                     <div class="overview-info">
-                        <span class="overview-val">{{ stats.tasks_completed }}</span>
-                        <span class="overview-lbl">Tasks Completed</span>
+                        <span class="overview-val">{{ stats.tasks_completed_month }}</span>
+                        <span class="overview-lbl">Tasks This Month</span>
                     </div>
                 </div>
             </div>
@@ -399,7 +399,13 @@
             
             <div class="form-group">
                 <label class="form-label">Timezone</label>
-                <input type="text" name="timezone" class="form-control" value="{{ current_user.timezone or '(GMT+05:30) India Standard Time (IST)' }}">
+                <select name="timezone" class="form-control">
+                    {% for timezone_name in timezone_options %}
+                    <option value="{{ timezone_name }}" {% if timezone_name == (current_user.timezone or default_profile_timezone) %}selected{% endif %}>
+                        {{ timezone_name }}
+                    </option>
+                    {% endfor %}
+                </select>
             </div>
             
             <div class="modal-footer">

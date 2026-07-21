@@ -74,6 +74,53 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- 3. MODAL HANDLERS ---
     const modalTriggers = document.querySelectorAll('[data-open-modal]');
     const modalCloses = document.querySelectorAll('.modal-close, [data-close-modal]');
+    const addPlantModal = document.getElementById('add-plant-modal');
+    const addPlantForm = addPlantModal ? addPlantModal.querySelector('form') : null;
+    const addSpeciesSelect = document.getElementById('myplants-species');
+    const addSpeciesOtherInput = document.getElementById('myplants-species-other');
+    const editSpeciesSelect = document.getElementById('edit-plant-species');
+    const editSpeciesOtherInput = document.getElementById('edit-plant-species-other');
+
+    function syncSpeciesOtherField(selectEl, otherInput, value = '') {
+        if (!selectEl || !otherInput) return;
+
+        const normalizedValue = (value || '').trim();
+        const hasMatchingOption = Array.from(selectEl.options).some(
+            option => option.value && option.value !== 'Other' && option.value === normalizedValue
+        );
+
+        if (normalizedValue && !hasMatchingOption) {
+            selectEl.value = 'Other';
+            otherInput.value = normalizedValue;
+            otherInput.style.display = 'block';
+            otherInput.required = true;
+            return;
+        }
+
+        selectEl.value = normalizedValue;
+        otherInput.value = '';
+        otherInput.style.display = 'none';
+        otherInput.required = false;
+    }
+
+    function attachSpeciesToggle(selectEl, otherInput) {
+        if (!selectEl || !otherInput) return;
+
+        selectEl.addEventListener('change', () => {
+            if (selectEl.value === 'Other') {
+                otherInput.style.display = 'block';
+                otherInput.required = true;
+                otherInput.focus();
+            } else {
+                otherInput.value = '';
+                otherInput.style.display = 'none';
+                otherInput.required = false;
+            }
+        });
+    }
+
+    attachSpeciesToggle(addSpeciesSelect, addSpeciesOtherInput);
+    attachSpeciesToggle(editSpeciesSelect, editSpeciesOtherInput);
     
     modalTriggers.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -81,6 +128,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById(modalId);
             if (modal) {
                 modal.classList.add('show');
+
+                if (modalId === 'add-plant-modal' && addPlantForm) {
+                    addPlantForm.reset();
+                    syncSpeciesOtherField(addSpeciesSelect, addSpeciesOtherInput);
+                }
                 
                 // If it is an Edit Modal, pre-populate values from dataset
                 if (btn.hasAttribute('data-plant-id')) {
@@ -96,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (form) {
                         form.action = `/myplants/edit/${id}`;
                         form.querySelector('[name="plant_name"]').value = name;
-                        form.querySelector('[name="species"]').value = species;
+                        syncSpeciesOtherField(editSpeciesSelect, editSpeciesOtherInput, species);
                         form.querySelector('[name="watering_frequency"]').value = freq;
                         form.querySelector('[name="sunlight"]').value = sun;
                         form.querySelector('[name="location"]').value = loc;
@@ -417,7 +469,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- 8. PLANT SELECTION LOGIC FOR JOURNAL ENTRY ---
     const libPlantSelector = document.getElementById('lib-plant-select');
     const plantNameInput = document.getElementById('myplants-plant-name');
-    const plantSpeciesInput = document.getElementById('myplants-species');
     const plantFreqInput = document.getElementById('myplants-freq');
     const plantSunInput = document.getElementById('myplants-sun');
     
@@ -431,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const sun = selectedOpt.getAttribute('data-sun') || 'Low to Bright Light';
                 
                 if (plantNameInput) plantNameInput.value = name;
-                if (plantSpeciesInput) plantSpeciesInput.value = spec;
+                syncSpeciesOtherField(addSpeciesSelect, addSpeciesOtherInput, spec);
                 if (plantFreqInput) plantFreqInput.value = freq;
                 if (plantSunInput) plantSunInput.value = sun;
             }
