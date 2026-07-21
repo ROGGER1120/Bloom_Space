@@ -18,7 +18,7 @@
         <aside class="sidebar">
             <button class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close Navigation Menu">&times;</button>
             <div class="brand">
-                <img src="{{ url_for('static', filename='images/Logo.png') }}" alt="Bloom Space Logo" class="brand-logo">
+                <img src="{{ url_for('static', filename='images/dark_sidebar_logo.png' if current_user and current_user.preferences.dark_mode else 'images/Logo.png') }}" alt="Bloom Space Logo" class="brand-logo" id="sidebar-brand-logo">
                 <div class="brand-name">
                     Bloom Space
                     <span>Nature. Grow. Thrive.</span>

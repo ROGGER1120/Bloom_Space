@@ -1732,7 +1732,20 @@ def stats_dashboard():
 @app.route('/settings')
 @login_required
 def settings():
-    return render_template('settings.html')
+    db = get_db()
+    user_id = session['user_id']
+    user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
+    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
+    
+    backup_stats = {
+        'total_plants': total_plants,
+        'total_journals': total_journals,
+        'db_size': '2.4 MB'
+    }
+    
+    return render_template('settings.html', backup_stats=backup_stats)
 
 @app.route('/settings/toggle-theme', methods=['POST'])
 @login_required
@@ -1746,7 +1759,6 @@ def toggle_theme():
     except Exception:
         preferences = {}
         
-    # Toggle
     current_dark = preferences.get('dark_mode', False)
     preferences['dark_mode'] = not current_dark
     
@@ -1758,6 +1770,108 @@ def toggle_theme():
     except Exception as e:
         db.rollback()
         return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/settings/update-preferences', methods=['POST'])
+@login_required
+def update_settings_preferences():
+    db = get_db()
+    user_id = session['user_id']
+    
+    user = db.execute("SELECT preferences FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    try:
+        preferences = json.loads(user['preferences']) if user['preferences'] else {}
+    except Exception:
+        preferences = {}
+        
+    if 'water_alerts' in request.form:
+        preferences['water_alerts'] = request.form.get('water_alerts') == 'true'
+    if 'journal_digest' in request.form:
+        preferences['journal_digest'] = request.form.get('journal_digest') == 'true'
+    if 'email_alerts' in request.form:
+        preferences['email_alerts'] = request.form.get('email_alerts') == 'true'
+        
+    if 'temp_unit' in request.form:
+        preferences['temp_unit'] = request.form.get('temp_unit')
+    if 'date_format' in request.form:
+        preferences['date_format'] = request.form.get('date_format')
+    if 'start_of_week' in request.form:
+        preferences['start_of_week'] = request.form.get('start_of_week')
+    if 'default_view' in request.form:
+        preferences['default_view'] = request.form.get('default_view')
+    if 'language' in request.form:
+        preferences['language'] = request.form.get('language')
+    if 'reminder_time' in request.form:
+        preferences['reminder_time'] = request.form.get('reminder_time')
+        
+    try:
+        cursor = db.cursor()
+        cursor.execute("UPDATE users SET preferences = ? WHERE user_id = ?", (json.dumps(preferences), user_id))
+        db.commit()
+        flash('Settings updated successfully!', 'success')
+    except Exception as e:
+        db.rollback()
+        flash(f'Error updating settings: {str(e)}', 'error')
+        
+    return redirect(url_for('settings'))
+
+@app.route('/settings/export-data')
+@login_required
+def export_user_data():
+    db = get_db()
+    user_id = session['user_id']
+    
+    plants = [dict(row) for row in db.execute("SELECT * FROM my_plants WHERE user_id = ?", (user_id,)).fetchall()]
+    journals = [dict(row) for row in db.execute("SELECT * FROM garden_journal WHERE user_id = ?", (user_id,)).fetchall()]
+    
+    backup_data = {
+        'export_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'user_name': session.get('user_name', 'User'),
+        'plants': plants,
+        'journals': journals
+    }
+    
+    response = app.response_class(
+        response=json.dumps(backup_data, indent=2),
+        status=200,
+        mimetype='application/json'
+    )
+    response.headers["Content-Disposition"] = f"attachment; filename=bloom_space_backup_{datetime.now().strftime('%Y%m%d')}.json"
+    return response
+
+@app.route('/settings/change-password', methods=['POST'])
+@login_required
+def change_password():
+    db = get_db()
+    user_id = session['user_id']
+    
+    current_pw = request.form.get('current_password')
+    new_pw = request.form.get('new_password')
+    confirm_pw = request.form.get('confirm_password')
+    
+    if not current_pw or not new_pw or not confirm_pw:
+        flash('All password fields are required.', 'error')
+        return redirect(url_for('settings'))
+        
+    if new_pw != confirm_pw:
+        flash('New passwords do not match.', 'error')
+        return redirect(url_for('settings'))
+        
+    user = db.execute("SELECT password FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    if not check_password_hash(user['password'], current_pw):
+        flash('Current password is incorrect.', 'error')
+        return redirect(url_for('settings'))
+        
+    try:
+        hashed = generate_password_hash(new_pw)
+        cursor = db.cursor()
+        cursor.execute("UPDATE users SET password = ? WHERE user_id = ?", (hashed, user_id))
+        db.commit()
+        flash('Password changed successfully!', 'success')
+    except Exception as e:
+        db.rollback()
+        flash(f'Error updating password: {str(e)}', 'error')
+        
+    return redirect(url_for('settings'))
 
 # --- NOTIFICATION API ENDPOINTS ---
 

@@ -232,6 +232,7 @@
 .progress-fill {
     height: 100%;
     border-radius: 4px;
+    width: var(--pct, 50%);
 }
 
 .progress-fill.green { background-color: #166534; }
@@ -324,3 +325,62 @@
     font-size: 12.5px;
     color: #6B7280;
 }
+
+/* --- DARK THEME OVERRIDES FOR OVERALL STATS --- */
+body.dark-theme .metric-card,
+body.dark-theme .analytics-card {
+    background-color: #1F2937 !important;
+    border-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .metric-val,
+body.dark-theme .metric-lbl,
+body.dark-theme .card-title-text,
+body.dark-theme .progress-item-name,
+body.dark-theme .progress-item-val,
+body.dark-theme .activity-title-text {
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .metric-sub,
+body.dark-theme .card-subtitle-text,
+body.dark-theme .bar-label,
+body.dark-theme .activity-sub-text,
+body.dark-theme .activity-time-badge,
+body.dark-theme .stats-footer {
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .chart-bar {
+    background-color: #374151 !important;
+}
+
+body.dark-theme .chart-bar.active {
+    background-color: #10B981 !important;
+}
+
+body.dark-theme .bar-tooltip {
+    color: #4ADE80 !important;
+}
+
+body.dark-theme .progress-track {
+    background-color: #111827 !important;
+}
+
+body.dark-theme .activity-log-item {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .btn-back-profile {
+    background-color: #1F2937 !important;
+    color: #4ADE80 !important;
+    border-color: #166534 !important;
+}
+
+body.dark-theme .btn-back-profile:hover {
+    background-color: #166534 !important;
+    color: #FFFFFF !important;
+}
+

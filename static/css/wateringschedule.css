@@ -571,3 +571,105 @@
 .btn-reset-filters:hover {
     text-decoration: underline;
 }
+
+/* --- DARK THEME OVERRIDES FOR WATERING SCHEDULE --- */
+body.dark-theme .stats-card.due-today { background-color: #1A2E1C !important; border-color: #2D5A30 !important; }
+body.dark-theme .stats-card.due-week { background-color: #172A45 !important; border-color: #2B4C7E !important; }
+body.dark-theme .stats-card.next-water { background-color: #332712 !important; border-color: #6B4E1B !important; }
+body.dark-theme .stats-card.completed-today { background-color: #2A1B38 !important; border-color: #552B7A !important; }
+
+body.dark-theme .stats-card .stats-value,
+body.dark-theme .stats-card .stats-label,
+body.dark-theme .stats-card.next-water .stats-value {
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .stats-card .stats-sub {
+    color: #D1D5DB !important;
+}
+
+body.dark-theme .schedule-tabs-container,
+body.dark-theme .filter-popover,
+body.dark-theme .filter-dropdown-panel {
+    background-color: #1F2937 !important;
+    border-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+/* Section titles in dark mode */
+body.dark-theme .title-today { color: #4ADE80 !important; }
+body.dark-theme .title-week { color: #60A5FA !important; }
+body.dark-theme .title-upcoming { color: #C084FC !important; }
+
+/* Table headers, cells, and hover states */
+body.dark-theme .bloom-table th {
+    background-color: #111827 !important;
+    border-bottom-color: #374151 !important;
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .bloom-table td {
+    background-color: transparent !important;
+    border-bottom-color: #374151 !important;
+    color: #E5E7EB !important;
+}
+
+body.dark-theme .bloom-table tr:hover {
+    background-color: #111827 !important;
+}
+
+body.dark-theme .table-plant-name {
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .table-plant-spec,
+body.dark-theme .last-watered-val,
+body.dark-theme .date-subtext,
+body.dark-theme .filter-group label,
+body.dark-theme .tip-text {
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .next-date-main.today { color: #4ADE80 !important; }
+body.dark-theme .next-date-main.week { color: #60A5FA !important; }
+
+body.dark-theme .tab-btn {
+    background-color: #111827 !important;
+    color: #9CA3AF !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .tab-btn.active {
+    background-color: #166534 !important;
+    color: #FFFFFF !important;
+    border-color: #166534 !important;
+}
+
+body.dark-theme .btn-filter-action,
+body.dark-theme .select-filter-action,
+body.dark-theme .filter-input {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .watering-tip-card {
+    background-color: #1A2E1C !important;
+    border-color: #2D5A30 !important;
+}
+
+body.dark-theme .btn-mark-watered-action {
+    background-color: #111827 !important;
+    color: #D1D5DB !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .btn-watered-action {
+    background-color: #1A2E1C !important;
+    color: #4ADE80 !important;
+    border-color: #2D5A30 !important;
+}
+
+
+
+

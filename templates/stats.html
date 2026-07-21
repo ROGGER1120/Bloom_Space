@@ -174,7 +174,7 @@
                         <span class="progress-item-val">{{ stats.care_entries }} entries</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill green" style="width: {{ stats.care_pct }}%;"></div>
+                        <div class="progress-fill green" style="--pct: {{ stats.care_pct }}%;"></div>
                     </div>
                 </div>
 
@@ -184,7 +184,7 @@
                         <span class="progress-item-val">{{ stats.feeding_entries }} entries</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill amber" style="width: {{ stats.feeding_pct }}%;"></div>
+                        <div class="progress-fill amber" style="--pct: {{ stats.feeding_pct }}%;"></div>
                     </div>
                 </div>
 
@@ -194,7 +194,7 @@
                         <span class="progress-item-val">{{ stats.obs_entries }} entries</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill blue" style="width: {{ stats.obs_pct }}%;"></div>
+                        <div class="progress-fill blue" style="--pct: {{ stats.obs_pct }}%;"></div>
                     </div>
                 </div>
 
@@ -204,7 +204,7 @@
                         <span class="progress-item-val">{{ stats.milestone_entries }} entries</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill purple" style="width: {{ stats.milestone_pct }}%;"></div>
+                        <div class="progress-fill purple" style="--pct: {{ stats.milestone_pct }}%;"></div>
                     </div>
                 </div>
             </div>
@@ -236,7 +236,7 @@
                         <span class="progress-item-val">{{ stats.healthy_plants }} plants</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill green" style="width: {{ stats.healthy_pct }}%;"></div>
+                        <div class="progress-fill green" style="--pct: {{ stats.healthy_pct }}%;"></div>
                     </div>
                 </div>
 
@@ -246,7 +246,7 @@
                         <span class="progress-item-val">{{ stats.attention_plants }} plants</span>
                     </div>
                     <div class="progress-track">
-                        <div class="progress-fill amber" style="width: {{ stats.attention_pct }}%;"></div>
+                        <div class="progress-fill amber" style="--pct: {{ stats.attention_pct }}%;"></div>
                     </div>
                 </div>
             </div>

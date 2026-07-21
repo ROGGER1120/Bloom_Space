@@ -808,4 +808,173 @@ input[type="file"].form-control {
     background-color: #B91C1C !important;
 }
 
+/* --- DARK THEME OVERRIDES FOR GARDEN JOURNAL --- */
+body.dark-theme .stats-card.card-entries { background-color: #1A2E1C !important; border-color: #2D5A30 !important; }
+body.dark-theme .stats-card.card-month { background-color: #172A45 !important; border-color: #2B4C7E !important; }
+body.dark-theme .stats-card.card-tracked { background-color: #332712 !important; border-color: #6B4E1B !important; }
+body.dark-theme .stats-card.card-photos { background-color: #2A1B38 !important; border-color: #552B7A !important; }
+
+body.dark-theme .stats-card .stats-value,
+body.dark-theme .stats-card .stats-label {
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .stats-card .stats-sub {
+    color: #D1D5DB !important;
+}
+
+body.dark-theme .journal-filter-bar,
+body.dark-theme .journal-left-panel,
+body.dark-theme .journal-right-panel,
+body.dark-theme .journal-tip-banner {
+    background-color: #1F2937 !important;
+    border-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .panel-title,
+body.dark-theme .journal-card-title,
+body.dark-theme .detail-title,
+body.dark-theme .detail-section-title,
+body.dark-theme .detail-note-body,
+body.dark-theme .status-box-val {
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .panel-title {
+    border-bottom-color: #374151 !important;
+}
+
+body.dark-theme .journal-card {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .journal-card:hover {
+    background-color: #1F2937 !important;
+    border-color: #4B5563 !important;
+}
+
+body.dark-theme .journal-card.active {
+    background-color: #1A2E1C !important;
+    border-color: #2D5A30 !important;
+}
+
+body.dark-theme .journal-card-date,
+body.dark-theme .journal-card-note,
+body.dark-theme .detail-timestamp,
+body.dark-theme .empty-photo-text,
+body.dark-theme .journal-pagination span,
+body.dark-theme .status-box-label {
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .status-box {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .plant-status-grid {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+}
+
+body.dark-theme .search-input-journal,
+body.dark-theme .select-filter-journal {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .empty-photo-box,
+body.dark-theme .btn-add-photo-placeholder {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .btn-icon-action {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .btn-icon-action:hover {
+    background-color: #374151 !important;
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .page-btn {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .page-btn.active {
+    background-color: #166534 !important;
+    color: #FFFFFF !important;
+    border-color: #166534 !important;
+}
+
+body.dark-theme .back-link {
+    color: #4ADE80 !important;
+}
+
+body.dark-theme .journal-tip-card {
+    background-color: #1A2E1C !important;
+    border-color: #2D5A30 !important;
+}
+
+body.dark-theme .journal-tip-card .tip-title {
+    color: #4ADE80 !important;
+}
+
+body.dark-theme .journal-tip-card .tip-text {
+    color: #D1D5DB !important;
+}
+
+body.dark-theme .journal-tip-card .tip-icon-badge {
+    background-color: #166534 !important;
+    color: #4ADE80 !important;
+}
+
+body.dark-theme .form-label {
+    color: #D1D5DB !important;
+}
+
+body.dark-theme .delete-modal-title,
+body.dark-theme .modal-title {
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .delete-modal-text {
+    color: #9CA3AF !important;
+}
+
+
+body.dark-theme .page-btn {
+    background-color: #111827 !important;
+    border-color: #374151 !important;
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .page-btn.active {
+    background-color: #166534 !important;
+    color: #FFFFFF !important;
+    border-color: #166534 !important;
+}
+
+body.dark-theme .back-link {
+    color: #4ADE80 !important;
+}
+
+body.dark-theme .journal-tip-banner {
+    background-color: #1A2E1C !important;
+    border-color: #2D5A30 !important;
+}
+
+
+
+
+
 

@@ -159,7 +159,7 @@
                                 <img class="table-plant-img" 
                                      src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
                                      alt="{{ plant.plant_name }}"
-                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
                                 <div>
                                     <div class="table-plant-name">{{ plant.plant_name }}</div>
                                     <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
@@ -199,7 +199,6 @@
                                         Water
                                     </button>
                                     {% endif %}
-                                    <button class="btn-more-actions" title="More options">⋮</button>
                                 </div>
                             </td>
                         </tr>
@@ -242,7 +241,7 @@
                                 <img class="table-plant-img" 
                                      src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
                                      alt="{{ plant.plant_name }}"
-                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
                                 <div>
                                     <div class="table-plant-name">{{ plant.plant_name }}</div>
                                     <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
@@ -282,7 +281,6 @@
                                         Mark as Watered
                                     </button>
                                     {% endif %}
-                                    <button class="btn-more-actions" title="More options">⋮</button>
                                 </div>
                             </td>
                         </tr>
@@ -325,7 +323,7 @@
                                 <img class="table-plant-img" 
                                      src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
                                      alt="{{ plant.plant_name }}"
-                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
                                 <div>
                                     <div class="table-plant-name">{{ plant.plant_name }}</div>
                                     <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
@@ -365,7 +363,6 @@
                                         Mark as Watered
                                     </button>
                                     {% endif %}
-                                    <button class="btn-more-actions" title="More options">⋮</button>
                                 </div>
                             </td>
                         </tr>
@@ -410,7 +407,7 @@
                                 <img class="table-plant-img" 
                                      src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
                                      alt="{{ plant.plant_name }}"
-                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
                                 <div>
                                     <div class="table-plant-name">{{ plant.plant_name }}</div>
                                     <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>
@@ -450,7 +447,6 @@
                                         Mark as Watered
                                     </button>
                                     {% endif %}
-                                    <button class="btn-more-actions" title="More options">⋮</button>
                                 </div>
                             </td>
                         </tr>
@@ -495,7 +491,7 @@
                                 <img class="table-plant-img" 
                                      src="{{ url_for('static', filename='uploads/' + plant.image if plant.image and plant.image.startswith('user_') else 'images/plants/' + (plant.image or 'default_plant.svg')) }}" 
                                      alt="{{ plant.plant_name }}"
-                                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/plants/default_plant.svg') }}';">
+                                     onerror="this.onerror=null; this.src='/static/images/plants/default_plant.svg';">
                                 <div>
                                     <div class="table-plant-name">{{ plant.plant_name }}</div>
                                     <div class="table-plant-spec">{{ plant.species or 'Indoor Plant' }}</div>

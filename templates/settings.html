@@ -6,13 +6,16 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
 {% endblock %}
 
+{% block header_welcome %}
+<h1>Settings <span style="font-size: 0.9em; vertical-align: middle;">⚙️</span></h1>
+<p>Choose a topic to manage your preferences and app settings.</p>
+{% endblock %}
+
 {% block content %}
 <section style="margin-bottom: 24px;">
-    <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 6px;">Settings</h2>
-    <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Choose a topic to manage your preferences and app settings.</p>
     
     <div class="settings-menu">
-        <!-- Account & Profile -->
+        <!-- 1. Account & Profile -->
         <a class="settings-card-item" href="{{ url_for('profile') }}">
             <div class="settings-icon-box">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -27,8 +30,8 @@
             <span class="settings-arrow">→</span>
         </a>
         
-        <!-- Notifications -->
-        <div class="settings-card-item" onclick="alert('Notification Settings:\n\nWatering reminders: Enabled\nGarden logs summary: Enabled\nEmail alerts: Disabled')">
+        <!-- 2. Notifications -->
+        <div class="settings-card-item" data-open-modal="modal-notifications-settings">
             <div class="settings-icon-box" style="background-color: var(--status-water-bg); color: var(--status-water);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -41,8 +44,8 @@
             <span class="settings-arrow">→</span>
         </div>
         
-        <!-- Plants & Care -->
-        <a class="settings-card-item" href="{{ url_for('myplants') }}">
+        <!-- 3. Plants & Care -->
+        <div class="settings-card-item" data-open-modal="modal-care-settings">
             <div class="settings-icon-box" style="background-color: var(--primary-xlight); color: var(--primary);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 2a15 15 0 0 0-3 9c0 3 2.5 5 3 8 0.5-3 3-5 3-8a15 15 0 0 0-3-9z"></path>
@@ -53,10 +56,10 @@
                 <p class="settings-desc">Set your care preferences, default plant view and care tips.</p>
             </div>
             <span class="settings-arrow">→</span>
-        </a>
+        </div>
         
-        <!-- Appearance (With Active Dark Mode Toggle) -->
-        <div class="settings-card-item" style="cursor: default;">
+        <!-- 4. Appearance (With Active Dark Mode Toggle) -->
+        <div class="settings-card-item" style="cursor: pointer;" data-open-modal="modal-appearance-settings">
             <div class="settings-icon-box" style="background-color: #fff8e1; color: #ffb300;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="5"></circle>
@@ -75,14 +78,14 @@
                 <p class="settings-desc">Customize the app theme (Dark Mode), language and display preferences.</p>
             </div>
             <!-- Sleek CSS Switch -->
-            <label class="switch" style="align-self: center;">
+            <label class="switch" style="align-self: center;" onclick="event.stopPropagation();">
                 <input type="checkbox" id="theme-toggle" {% if current_user and current_user.preferences.dark_mode %}checked{% endif %}>
                 <span class="slider"></span>
             </label>
         </div>
         
-        <!-- Data & Backup -->
-        <div class="settings-card-item" onclick="alert('Database backup completed successfully!\nFile: bloomspace_backup.db')">
+        <!-- 5. Data & Backup -->
+        <div class="settings-card-item" data-open-modal="modal-backup-settings">
             <div class="settings-icon-box" style="background-color: var(--status-healthy-bg); color: var(--status-healthy);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -97,8 +100,8 @@
             <span class="settings-arrow">→</span>
         </div>
         
-        <!-- Privacy & Security -->
-        <div class="settings-card-item" onclick="alert('Change Password feature is currently locked. Contact support.')">
+        <!-- 6. Privacy & Security -->
+        <div class="settings-card-item" data-open-modal="modal-security-settings">
             <div class="settings-icon-box" style="background-color: var(--status-attention-bg); color: var(--status-attention);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -112,8 +115,8 @@
             <span class="settings-arrow">→</span>
         </div>
         
-        <!-- Support & About -->
-        <div class="settings-card-item" onclick="alert('Bloom Space - Smart Indoor Plant Care System\n\nDeveloped as a BCA Final-Year Project.\nGuides: College Academic Reviewers\nYear: 2026')">
+        <!-- 7. Support & About -->
+        <div class="settings-card-item" data-open-modal="modal-about-settings">
             <div class="settings-icon-box" style="background-color: var(--tag-milestone-bg); color: var(--tag-milestone);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10"></circle>
@@ -128,7 +131,7 @@
             <span class="settings-arrow">→</span>
         </div>
         
-        <!-- Logout -->
+        <!-- 8. Logout -->
         <a class="settings-card-item" href="{{ url_for('logout_confirm') }}">
             <div class="settings-icon-box" style="background-color: var(--status-attention-bg); color: var(--status-attention);">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -145,4 +148,229 @@
         </a>
     </div>
 </section>
+
+<!-- MODAL 1: NOTIFICATION PREFERENCES -->
+<div class="modal" id="modal-notifications-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Notification Settings</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('update_settings_preferences') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="setting-toggle-row">
+                <div>
+                    <div class="setting-row-title">Watering Reminder Alerts</div>
+                    <div class="setting-row-sub">Receive daily reminders when plants are due for watering</div>
+                </div>
+                <input type="checkbox" name="water_alerts" value="true" {% if current_user and current_user.preferences.water_alerts != false %}checked{% endif %}>
+            </div>
+            
+            <div class="setting-toggle-row">
+                <div>
+                    <div class="setting-row-title">Garden Journal Monthly Summary</div>
+                    <div class="setting-row-sub">Get monthly progress highlights and growth reports</div>
+                </div>
+                <input type="checkbox" name="journal_digest" value="true" {% if current_user and current_user.preferences.journal_digest != false %}checked{% endif %}>
+            </div>
+            
+            <div class="setting-toggle-row">
+                <div>
+                    <div class="setting-row-title">Email Notifications</div>
+                    <div class="setting-row-sub">Send email digests to {{ current_user.email }}</div>
+                </div>
+                <input type="checkbox" name="email_alerts" value="true" {% if current_user and current_user.preferences.email_alerts %}checked{% endif %}>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Save Preferences</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 2: PLANTS & CARE PREFERENCES -->
+<div class="modal" id="modal-care-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Plants & Care Settings</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('update_settings_preferences') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="form-group">
+                <label class="form-label">Default Plant View</label>
+                <select name="default_view" class="form-control">
+                    <option value="Grid" {% if current_user and current_user.preferences.default_view == 'Grid' %}selected{% endif %}>Grid View</option>
+                    <option value="List" {% if current_user and current_user.preferences.default_view == 'List' %}selected{% endif %}>List View</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Temperature Unit</label>
+                <select name="temp_unit" class="form-control">
+                    <option value="C" {% if current_user and current_user.preferences.temp_unit == 'C' %}selected{% endif %}>Celsius (°C)</option>
+                    <option value="F" {% if current_user and current_user.preferences.temp_unit == 'F' %}selected{% endif %}>Fahrenheit (°F)</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Preferred Reminder Time</label>
+                <input type="time" name="reminder_time" class="form-control" value="{{ current_user.preferences.reminder_time or '08:00' }}">
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 3: APPEARANCE PREFERENCES -->
+<div class="modal" id="modal-appearance-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Appearance & Display Settings</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('update_settings_preferences') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="form-group">
+                <label class="form-label">App Language</label>
+                <select name="language" class="form-control">
+                    <option value="English" {% if current_user and current_user.preferences.language == 'English' %}selected{% endif %}>English</option>
+                    <option value="Spanish" {% if current_user and current_user.preferences.language == 'Spanish' %}selected{% endif %}>Spanish</option>
+                    <option value="French" {% if current_user and current_user.preferences.language == 'French' %}selected{% endif %}>French</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Date Format</label>
+                <select name="date_format" class="form-control">
+                    <option value="DD MMM YYYY" {% if current_user and current_user.preferences.date_format == 'DD MMM YYYY' %}selected{% endif %}>DD MMM YYYY (e.g. 21 Jul 2026)</option>
+                    <option value="YYYY-MM-DD" {% if current_user and current_user.preferences.date_format == 'YYYY-MM-DD' %}selected{% endif %}>YYYY-MM-DD (e.g. 2026-07-21)</option>
+                    <option value="MM/DD/YYYY" {% if current_user and current_user.preferences.date_format == 'MM/DD/YYYY' %}selected{% endif %}>MM/DD/YYYY (e.g. 07/21/2026)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Start of the Week</label>
+                <select name="start_of_week" class="form-control">
+                    <option value="Sunday" {% if current_user and current_user.preferences.start_of_week == 'Sunday' %}selected{% endif %}>Sunday</option>
+                    <option value="Monday" {% if current_user and current_user.preferences.start_of_week == 'Monday' %}selected{% endif %}>Monday</option>
+                </select>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Save Appearance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 4: DATA & BACKUP -->
+<div class="modal" id="modal-backup-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Data & Backup</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <div style="padding: 10px 0;">
+            <div style="background-color: var(--bg-main); padding: 14px; border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--border-color);">
+                <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">Backup Summary</div>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    • Total Plants Tracked: <strong>{{ backup_stats.total_plants }}</strong><br>
+                    • Journal Entries Saved: <strong>{{ backup_stats.total_journals }}</strong><br>
+                    • Database Size: <strong>{{ backup_stats.db_size }}</strong>
+                </div>
+            </div>
+
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+                Exporting your data creates a JSON backup file containing all your plant records, watering schedules, and journal entries.
+            </p>
+
+            <a href="{{ url_for('export_user_data') }}" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: center; box-sizing: border-box;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export Garden Data (JSON)
+            </a>
+        </div>
+        <div class="modal-footer" style="margin-top: 16px;">
+            <button type="button" class="btn-secondary" data-close-modal>Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 5: PRIVACY & SECURITY (CHANGE PASSWORD) -->
+<div class="modal" id="modal-security-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Privacy & Security</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <form action="{{ url_for('change_password') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 12px; text-transform: uppercase;">Change Password</h4>
+            
+            <div class="form-group">
+                <label class="form-label">Current Password *</label>
+                <input type="password" name="current_password" class="form-control" required placeholder="Enter current password">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">New Password *</label>
+                <input type="password" name="new_password" class="form-control" required placeholder="Enter new password">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Confirm New Password *</label>
+                <input type="password" name="confirm_password" class="form-control" required placeholder="Confirm new password">
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
+                <button type="submit" class="btn-primary">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 6: SUPPORT & ABOUT -->
+<div class="modal" id="modal-about-settings">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Support & About</h3>
+            <span class="modal-close">&times;</span>
+        </div>
+        <div style="padding: 10px 0;">
+            <div style="text-align: center; margin-bottom: 16px;">
+                <img src="{{ url_for('static', filename='images/dark_sidebar_logo.png') }}" alt="Bloom Space Logo" style="height: 48px; width: auto; margin-bottom: 8px;">
+                <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Bloom Space</h4>
+                <span style="font-size: 12px; color: var(--text-secondary);">Smart Indoor Plant Care System v2.4.0</span>
+            </div>
+
+            <div style="background-color: var(--bg-main); padding: 14px; border-radius: 10px; font-size: 12.5px; color: var(--text-secondary); border: 1px solid var(--border-color); line-height: 1.6;">
+                <strong>Academic Information:</strong><br>
+                • Developed as a BCA Capstone Project.<br>
+                • Project Domain: Web-based Smart Agriculture & Household Care.<br>
+                • Technology Stack: Python, Flask, SQLite3, Modern CSS3.<br>
+                • Academic Year: 2026
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" data-close-modal>Close</button>
+        </div>
+    </div>
+</div>
+
 {% endblock %}

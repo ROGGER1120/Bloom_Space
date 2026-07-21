@@ -275,21 +275,21 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #374151;
+    color: var(--text-secondary, #4B5563);
     font-weight: 500;
 }
 
 .info-row-left svg {
-    color: #9CA3AF;
+    color: var(--text-muted, #9CA3AF);
 }
 
 .info-row-val {
     font-weight: 600;
-    color: #111827;
+    color: var(--text-primary, #111827);
 }
 
 .btn-card-action {
-    background-color: #ffffff;
+    background-color: var(--bg-card, #ffffff);
     color: #166534;
     border: 1px solid #166534;
     padding: 8px 18px;
@@ -320,7 +320,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 11px 0;
-    border-bottom: 1px solid #F3F4F6;
+    border-bottom: 1px solid var(--border-color, #F3F4F6);
     font-size: 13px;
 }
 
@@ -329,13 +329,13 @@
 }
 
 .pref-label {
-    color: #374151;
+    color: var(--text-secondary, #4B5563);
     font-weight: 500;
 }
 
 .pref-value {
     font-weight: 600;
-    color: #111827;
+    color: var(--text-primary, #111827);
 }
 
 /* Stats Overview 2x2 Grid */
@@ -398,14 +398,38 @@
 .overview-val {
     font-size: 18px;
     font-weight: 700;
-    color: #111827;
+    color: var(--text-primary, #111827);
     line-height: 1.1;
 }
 
 .overview-lbl {
     font-size: 11.5px;
-    color: #6B7280;
+    color: var(--text-secondary, #6B7280);
 }
+
+/* Dark theme overrides for Profile */
+body.dark-theme .info-row-left,
+body.dark-theme .pref-label {
+    color: #9CA3AF !important;
+}
+
+body.dark-theme .info-row-val,
+body.dark-theme .pref-value {
+    color: #F9FAFB !important;
+}
+
+body.dark-theme .overview-box.box-plants { background-color: #1A2E1C !important; border-color: #2D5A30 !important; }
+body.dark-theme .overview-box.box-water { background-color: #172A45 !important; border-color: #2B4C7E !important; }
+body.dark-theme .overview-box.box-journal { background-color: #2A1B38 !important; border-color: #552B7A !important; }
+body.dark-theme .overview-box.box-tasks { background-color: #332712 !important; border-color: #6B4E1B !important; }
+
+body.dark-theme .overview-val { color: #FFFFFF !important; }
+body.dark-theme .overview-lbl { color: #D1D5DB !important; }
+
+body.dark-theme .stat-col .stat-val { color: #FFFFFF !important; }
+body.dark-theme .stat-col .stat-lbl { color: #E5E7EB !important; }
+body.dark-theme .stat-col .stat-sub { color: #9CA3AF !important; }
+
 
 .link-detailed-stats {
     color: #166534;

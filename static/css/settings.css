@@ -17,6 +17,8 @@
     cursor: pointer;
     box-shadow: var(--shadow-sm);
     transition: all var(--transition-fast);
+    text-decoration: none;
+    color: inherit;
 }
 
 .settings-card-item:hover {
@@ -49,6 +51,7 @@
 .settings-title {
     font-size: 15px;
     font-weight: 700;
+    color: var(--text-primary);
 }
 
 .settings-desc {
@@ -107,3 +110,124 @@ input:checked + .slider:before {
     transform: translateX(20px);
 }
 
+/* SETTING TOGGLE ROW (Inside Modals) */
+.setting-toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.setting-toggle-row:last-of-type {
+    border-bottom: none;
+}
+
+.setting-row-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.setting-row-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.setting-toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+/* --- MODALS & BUTTON STYLES FOR SETTINGS --- */
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.btn-primary {
+    background-color: var(--primary, #166534);
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark, #14532D);
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background-color: var(--bg-card, #ffffff);
+    color: var(--text-primary, #374151);
+    border: 1px solid var(--border-color, #D1D5DB);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-secondary:hover {
+    background-color: var(--bg-main, #F9FAFB);
+    border-color: var(--text-muted, #9CA3AF);
+}
+
+.form-group {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary, #374151);
+    margin-bottom: 6px;
+    display: block;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #D1D5DB);
+    font-size: 13.5px;
+    color: var(--text-primary, #1F2937);
+    background-color: var(--bg-card, #ffffff);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+
+.form-control:focus {
+    border-color: var(--primary, #10B981);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+select.form-control {
+    appearance: auto;
+    cursor: pointer;
+}

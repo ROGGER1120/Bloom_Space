@@ -9,23 +9,33 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // --- 1. THEME MANAGEMENT (DARK MODE) ---
     const themeToggle = document.getElementById('theme-toggle');
+    const brandLogo = document.getElementById('sidebar-brand-logo');
+    
+    function updateLogo(isDark) {
+        if (brandLogo) {
+            brandLogo.src = isDark ? '/static/images/dark_sidebar_logo.png' : '/static/images/Logo.png';
+        }
+    }
     
     // Check local storage or user configuration
     const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'dark') {
+    if (savedTheme === 'dark' || document.body.classList.contains('dark-theme')) {
         document.body.classList.add('dark-theme');
         if (themeToggle) themeToggle.checked = true;
+        updateLogo(true);
     }
     
     if (themeToggle) {
         themeToggle.addEventListener('change', () => {
-            if (themeToggle.checked) {
+            const isDark = themeToggle.checked;
+            if (isDark) {
                 document.body.classList.add('dark-theme');
                 localStorage.setItem('theme', 'dark');
             } else {
                 document.body.classList.remove('dark-theme');
                 localStorage.setItem('theme', 'light');
             }
+            updateLogo(isDark);
             
             // Sync with backend (AJAX call)
             fetch('/settings/toggle-theme', {
