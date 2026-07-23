@@ -526,7 +526,47 @@
 
 @media (max-width: 600px) {
     .plant-status-box {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 12px;
+    }
+    
+    .journal-left-panel {
+        padding: 12px;
+    }
+    
+    .journal-right-panel {
+        padding: 16px;
+    }
+    
+    .journal-pagination {
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .journal-filter-bar form {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+    
+    .search-container-journal {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+    }
+    
+    .select-filter-journal {
+        width: 100%;
+    }
+    
+    .btn-new-entry {
+        grid-column: 1 / -1;
+        justify-content: center;
+        width: 100%;
     }
 }
 

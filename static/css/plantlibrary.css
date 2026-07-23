@@ -187,5 +187,51 @@
     background-color: var(--primary);
 }
 
+/* Modal Details Grid styling */
+.modal-details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 480px) {
+    .modal-details-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+
+/* Plant Library Filter Form Mobile Alignment */
+@media (max-width: 768px) {
+    .library-filter-form {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+        width: 100%;
+    }
+    
+    .library-filter-form .search-container {
+        grid-column: 1 / -1;
+        width: 100% !important;
+    }
+    
+    .library-filter-form .select-filter {
+        width: 100% !important;
+        height: 40px;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+    
+    .library-filter-form .btn-primary {
+        grid-column: 1 / -1;
+        width: 100% !important;
+        height: 40px;
+        justify-content: center !important;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+}
+
 
 

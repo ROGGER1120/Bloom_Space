@@ -117,6 +117,14 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             return redirect(url_for('login'))
+        
+        # Verify user exists in database to avoid stale session 500 errors
+        db = get_db()
+        user = db.execute("SELECT user_id FROM users WHERE user_id = ?", (session['user_id'],)).fetchone()
+        if not user:
+            session.clear()
+            return redirect(url_for('login'))
+            
         return f(*args, **kwargs)
     return decorated_function
 
