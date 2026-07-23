@@ -1050,7 +1050,7 @@ body.dark-theme .notify-action-btn {
         flex-shrink: 0;
     }
 
-    .profile-name, .dropdown-arrow {
+    .profile-trigger .profile-name, .profile-trigger .dropdown-arrow {
         display: none !important;
     }
     

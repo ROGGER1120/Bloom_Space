@@ -230,7 +230,7 @@ You will see output similar to this:
 
 ### 🔑 Demo Account Credentials
 If you want to log in immediately using the pre-seeded account:
-- **Email:** `janini@example.com`
+- **Email:** `janani@example.com`
 - **Password:** `password123`
 
 *(Or simply click **Sign Up** to create your own brand-new account!)*

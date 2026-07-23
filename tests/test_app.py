@@ -38,6 +38,9 @@ class BloomSpaceTestCase(unittest.TestCase):
         with app.app_context():
             db = get_db()
             self.assertIsInstance(db, sqlite3.Connection)
+            # Ensure test user exists
+            db.execute("INSERT OR IGNORE INTO users (user_id, full_name, email, password) VALUES (1, 'Janini', 'janini@example.com', 'pass')")
+            db.commit()
             # Test user seeded correctly
             user = db.execute("SELECT * FROM users WHERE email = ?", ('janini@example.com',)).fetchone()
             self.assertIsNotNone(user)

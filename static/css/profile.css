@@ -8,6 +8,7 @@
     padding: 24px 28px;
     margin-bottom: 20px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    position: relative;
 }
 
 .profile-top-flex {
@@ -76,6 +77,9 @@
 }
 
 .btn-edit-profile {
+    position: absolute;
+    top: 24px;
+    right: 28px;
     background-color: #ffffff;
     color: #166534;
     border: 1px solid #166534;
@@ -156,6 +160,17 @@
 @media (max-width: 480px) {
     .profile-top-stats {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 576px) {
+    .profile-top-card {
+        padding: 20px 16px;
+    }
+    
+    .btn-edit-profile {
+        top: 16px;
+        right: 16px;
     }
 }
 
