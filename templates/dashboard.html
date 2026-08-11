@@ -294,6 +294,57 @@
     </div>
 </div>
 
+<!-- SEASONAL SUGGESTIONS SECTION -->
+<div class="dashboard-card seasonal-suggestions-card {{ season_meta.class }}" style="margin-bottom: 24px; position: relative; overflow: hidden;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; border-bottom: 1.5px solid var(--border-color); padding-bottom: 12px;">
+        <div>
+            <h2 class="card-title" style="display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; color: var(--text-primary);">
+                <span class="season-badge-icon">{{ season_meta.emoji }}</span>
+                {{ season_meta.name }} Plant Suggestions
+                <span class="season-pill-badge">{{ current_season }} Selection</span>
+            </h2>
+            <p style="color: var(--text-secondary); font-size: 13px; margin-top: 4px; font-style: italic;">"{{ season_meta.tagline }}"</p>
+        </div>
+        <a href="{{ url_for('library', tab='seasonal') }}" class="btn-secondary" style="font-size: 12.5px; padding: 6px 14px; border-radius: 20px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 4px;">
+            Explore Seasonal Guide &rarr;
+        </a>
+    </div>
+    
+    <div class="seasonal-suggestions-grid">
+        {% for plant in seasonal_suggestions %}
+        <div class="seasonal-plant-item">
+            <div class="seasonal-plant-media">
+                <img class="seasonal-plant-img" src="{{ url_for('static', filename='images/plants/' + (plant.image or 'default_plant.svg')) }}" alt="{{ plant.plant_name }}">
+                <span class="seasonal-plant-category">{{ plant.category }}</span>
+            </div>
+            <div class="seasonal-plant-info">
+                <h4 class="seasonal-plant-name">{{ plant.plant_name }}</h4>
+                <div class="seasonal-plant-botanical">{{ plant.botanical_name or "N/A" }}</div>
+                
+                <div class="seasonal-plant-meta">
+                    <span class="seasonal-meta-badge care-{{ plant.care_level | lower }}">{{ plant.care_level }}</span>
+                    <span class="seasonal-meta-badge light">{{ plant.sunlight }}</span>
+                </div>
+                
+                <p class="seasonal-plant-tip"><strong>Seasonal Tip:</strong> {{ plant.seasonal_tip }}</p>
+            </div>
+            
+            <form action="{{ url_for('add_starter_plant') }}" method="POST" style="margin: 0; width: 100%;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="plant_name" value="{{ plant.plant_name }}">
+                <button type="submit" class="btn-primary seasonal-add-btn" style="width: 100%; border-radius: 14px; font-size: 12.5px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700;">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add to Garden
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
 <!-- My Plants at a Glance -->
 <div class="dashboard-card" style="margin-bottom: 24px;">
     <h2 class="card-title" style="margin-bottom: 16px;">My Plants at a Glance</h2>

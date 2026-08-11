@@ -101,6 +101,17 @@ def get_db():
                 UNIQUE(request_id, user_id)
             )
         """)
+        
+        # Dynamic migration: ensure best_season column exists in plant_library
+        try:
+            db.execute("SELECT best_season FROM plant_library LIMIT 1")
+        except sqlite3.OperationalError:
+            db.execute("ALTER TABLE plant_library ADD COLUMN best_season TEXT DEFAULT 'All Year'")
+            db.execute("UPDATE plant_library SET best_season = 'Spring' WHERE plant_name IN ('Peace Lily', 'Rose', 'Mint')")
+            db.execute("UPDATE plant_library SET best_season = 'Summer' WHERE plant_name IN ('Jasmine', 'Green Chilli', 'Tulsi (Holy Basil)', 'Curry Leaves')")
+            db.execute("UPDATE plant_library SET best_season = 'Winter' WHERE plant_name = 'Coriander'")
+            db.execute("UPDATE plant_library SET best_season = 'Autumn' WHERE plant_name = 'Spanish Plant'")
+            
         db.commit()
     return db
 
@@ -730,6 +741,78 @@ def get_weather_emoji(desc):
     else:
         return '⛅'
 
+# --- SEASONAL SUGGESTIONS LOGIC ---
+
+SEASON_METADATA = {
+    'Spring': {
+        'name': 'Spring',
+        'emoji': '🌸',
+        'tagline': 'Time for fresh blooms and green sprouts',
+        'class': 'season-spring'
+    },
+    'Summer': {
+        'name': 'Summer',
+        'emoji': '☀️',
+        'tagline': 'Warm sunshine and high-energy growth',
+        'class': 'season-summer'
+    },
+    'Autumn': {
+        'name': 'Autumn',
+        'emoji': '🍁',
+        'tagline': 'Cool breezes and harvesting mature foliage',
+        'class': 'season-autumn'
+    },
+    'Winter': {
+        'name': 'Winter',
+        'emoji': '❄️',
+        'tagline': 'Hardy evergreens and indoor warmth',
+        'class': 'season-winter'
+    }
+}
+
+SEASONAL_TIPS = {
+    'Peace Lily': 'Thrives in the gentle warmth of Spring. Keep soil moist and avoid direct sunlight.',
+    'Rose': 'Spring is the active blooming period. Give it plenty of sunshine and regular watering.',
+    'Mint': 'Spring is perfect for rapid leafy growth. Prune regularly to encourage bushier growth.',
+    'Jasmine': 'Summer heat brings out its intense fragrance. Requires daily watering in hot dry spells.',
+    'Green Chilli': 'Loves hot summer days. Make sure it gets 6+ hours of direct sunlight for rich harvest.',
+    'Tulsi (Holy Basil)': 'Grows vigorously in warm summer months. Pinch the tops to promote branching.',
+    'Curry Leaves': 'Enjoys high temperatures and humidity. Water when the top soil layer feels dry.',
+    'Spanish Plant': 'Thrives in the mild temperature of Autumn. Beautiful trailing foliage for balconies.',
+    'Coriander': 'Prefers the cool temperatures of Winter. Hot weather causes it to bolt (seed) quickly.',
+    'Aloe Vera': 'Can be kept indoors all year round. Winter is its dormant period, so water very sparingly.',
+    'Snake Plant': 'Extremely resilient in all seasons. Great for purifying winter indoor air with closed windows.',
+    'Money Plant': 'Loves humidity. A great indoor plant to grow all year, but keep away from dry drafty heaters.'
+}
+
+def get_season_from_month(month_num):
+    if month_num in [3, 4, 5]:
+        return 'Spring'
+    elif month_num in [6, 7, 8]:
+        return 'Summer'
+    elif month_num in [9, 10, 11]:
+        return 'Autumn'
+    else:
+        return 'Winter'
+
+def get_seasonal_suggestions_data(db, season):
+    # Query plants that are best suited to the season (or 'All Year' as backup)
+    # Order by specific season first, then All Year
+    plants = db.execute("""
+        SELECT * FROM plant_library 
+        WHERE best_season = ? OR best_season = 'All Year'
+        ORDER BY CASE WHEN best_season = ? THEN 0 ELSE 1 END ASC, plant_name ASC
+        LIMIT 4
+    """, (season, season)).fetchall()
+    
+    result = []
+    for plant in plants:
+        p_dict = dict(plant)
+        p_name = p_dict['plant_name']
+        p_dict['seasonal_tip'] = SEASONAL_TIPS.get(p_name, f"Ideal for {season} planting. Ensure adequate care and watering during this phase.")
+        result.append(p_dict)
+    return result
+
 @app.route('/')
 @app.route('/dashboard')
 @login_required
@@ -849,10 +932,17 @@ def dashboard():
         'selected_month': selected_month
     }
     
+    # 6. Fetch seasonal suggestions
+    current_month = datetime.now().month
+    current_season = get_season_from_month(current_month)
+    season_meta = SEASON_METADATA[current_season]
+    seasonal_suggestions = get_seasonal_suggestions_data(db, current_season)
+    
     return render_template('dashboard.html', stats=stats, upcoming_tasks=upcoming_tasks, 
                            recent_activities=recent_activities, my_plants=my_plants,
                            today_tasks=today_tasks, month_options=month_options,
-                           starter_plants=starter_plants)
+                           starter_plants=starter_plants, current_season=current_season,
+                           season_meta=season_meta, seasonal_suggestions=seasonal_suggestions)
 
 
 @app.route('/api/weather')
@@ -906,6 +996,27 @@ def get_weather():
             'sunset': '6:57 PM',
             'location_resolved': 'Delhi'
         })
+
+
+@app.route('/api/seasonal-suggestions')
+@login_required
+def get_seasonal_suggestions_api():
+    db = get_db()
+    season = request.args.get('season')
+    
+    if season not in ['Spring', 'Summer', 'Autumn', 'Winter']:
+        current_month = datetime.now().month
+        season = get_season_from_month(current_month)
+        
+    meta = SEASON_METADATA[season]
+    suggestions = get_seasonal_suggestions_data(db, season)
+    
+    return jsonify({
+        'success': True,
+        'season': season,
+        'metadata': meta,
+        'suggestions': suggestions
+    })
 
 
 # --- MY PLANTS ---
@@ -1053,7 +1164,7 @@ def add_starter_plant():
     
     if not plant_name:
         flash('Plant name is required.', 'error')
-        return redirect(url_for('dashboard'))
+        return redirect(request.referrer or url_for('dashboard'))
         
     catalog_item = db.execute("SELECT * FROM plant_library WHERE plant_name = ?", (plant_name,)).fetchone()
     
@@ -1118,7 +1229,7 @@ def add_starter_plant():
         db.rollback()
         flash(f'Error adding starter plant: {str(e)}', 'error')
         
-    return redirect(url_for('dashboard'))
+    return redirect(request.referrer or url_for('dashboard'))
 
 @app.route('/myplants/edit/<int:plant_id>', methods=['POST'])
 @login_required
@@ -1267,10 +1378,18 @@ def library():
         ORDER BY pr.votes_count DESC, pr.created_at DESC
     """, (user_id,)).fetchall()
     
+    # Fetch current season recommendations for library
+    current_month = datetime.now().month
+    current_season = get_season_from_month(current_month)
+    season_meta = SEASON_METADATA[current_season]
+    seasonal_suggestions = get_seasonal_suggestions_data(db, current_season)
+    
     return render_template('plantlibrary.html', library_items=library_items, categories=categories, 
                            search_query=search_query, selected_category=category, 
                            selected_location=location, selected_difficulty=difficulty,
-                           requested_items=requested_items, active_tab=active_tab)
+                           requested_items=requested_items, active_tab=active_tab,
+                           current_season=current_season, season_meta=season_meta,
+                           seasonal_suggestions=seasonal_suggestions)
 
 @app.route('/library/request', methods=['POST'])
 @login_required

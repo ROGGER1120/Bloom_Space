@@ -970,3 +970,234 @@
         flex-direction: column;
     }
 }
+
+/* --- SEASONAL PLANT SUGGESTIONS STYLING --- */
+.seasonal-suggestions-card {
+    background-color: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-md);
+    transition: transform var(--transition-smooth), box-shadow var(--transition-smooth);
+}
+
+.seasonal-suggestions-card:hover {
+    box-shadow: var(--shadow-lg);
+}
+
+.season-badge-icon {
+    font-size: 22px;
+    animation: bounce-slow 4s infinite;
+}
+
+@keyframes bounce-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.season-pill-badge {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 800;
+    margin-left: 8px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Season themes colors and gradients */
+.season-spring {
+    border-color: rgba(255, 183, 178, 0.35);
+    background: linear-gradient(135deg, var(--bg-card) 65%, rgba(255, 182, 193, 0.08) 100%);
+}
+.season-spring .season-pill-badge {
+    background-color: #ffb7b2;
+    color: #b73e3e;
+}
+.season-spring .seasonal-add-btn {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+.season-spring .seasonal-add-btn:hover {
+    background-color: var(--primary-medium);
+}
+
+.season-summer {
+    border-color: rgba(255, 209, 102, 0.35);
+    background: linear-gradient(135deg, var(--bg-card) 65%, rgba(255, 209, 102, 0.08) 100%);
+}
+.season-summer .season-pill-badge {
+    background-color: #ffe8b2;
+    color: #e65100;
+}
+.season-summer .seasonal-add-btn {
+    background-color: #f5a623;
+    border-color: #f5a623;
+}
+.season-summer .seasonal-add-btn:hover {
+    background-color: #e65100;
+}
+
+.season-autumn {
+    border-color: rgba(247, 127, 0, 0.35);
+    background: linear-gradient(135deg, var(--bg-card) 65%, rgba(247, 127, 0, 0.08) 100%);
+}
+.season-autumn .season-pill-badge {
+    background-color: #ffe3cc;
+    color: #d84315;
+}
+.season-autumn .seasonal-add-btn {
+    background-color: #e65100;
+    border-color: #e65100;
+}
+.season-autumn .seasonal-add-btn:hover {
+    background-color: #bf360c;
+}
+
+.season-winter {
+    border-color: rgba(17, 138, 178, 0.35);
+    background: linear-gradient(135deg, var(--bg-card) 65%, rgba(17, 138, 178, 0.08) 100%);
+}
+.season-winter .season-pill-badge {
+    background-color: #e3f2fd;
+    color: #0d47a1;
+}
+.season-winter .seasonal-add-btn {
+    background-color: #1976d2;
+    border-color: #1976d2;
+}
+.season-winter .seasonal-add-btn:hover {
+    background-color: #0d47a1;
+}
+
+.seasonal-suggestions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+    margin-top: 10px;
+}
+
+.seasonal-plant-item {
+    background-color: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.seasonal-plant-item:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow-md);
+}
+
+.seasonal-plant-media {
+    position: relative;
+    width: 100%;
+    height: 110px;
+    background-color: var(--bg-card);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.seasonal-plant-img {
+    max-height: 90px;
+    max-width: 90%;
+    object-fit: contain;
+    transition: transform var(--transition-smooth);
+}
+
+.seasonal-plant-item:hover .seasonal-plant-img {
+    transform: scale(1.08);
+}
+
+.seasonal-plant-category {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    font-size: 9px;
+    background-color: rgba(0, 0, 0, 0.6);
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.seasonal-plant-info {
+    width: 100%;
+    margin-bottom: 14px;
+    flex-grow: 1;
+    text-align: left;
+}
+
+.seasonal-plant-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+}
+
+.seasonal-plant-botanical {
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.seasonal-plant-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.seasonal-meta-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+}
+
+.seasonal-meta-badge.care-easy {
+    color: #2e7d32;
+    background-color: #e8f5e9;
+    border-color: rgba(46,125,50,0.15);
+}
+.seasonal-meta-badge.care-moderate {
+    color: #f57c00;
+    background-color: #fff3e0;
+    border-color: rgba(245,124,0,0.15);
+}
+.seasonal-meta-badge.care-hard {
+    color: #d32f2f;
+    background-color: #ffebee;
+    border-color: rgba(211,47,47,0.15);
+}
+
+.seasonal-meta-badge.light {
+    color: var(--text-secondary);
+    background-color: var(--bg-card);
+}
+
+.seasonal-plant-tip {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    background-color: var(--bg-card);
+    border-left: 2.5px solid var(--primary);
+    padding: 8px;
+    border-radius: 4px;
+    margin: 6px 0 0 0;
+}

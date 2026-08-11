@@ -59,13 +59,16 @@
 
 <!-- TABS SELECTOR -->
 <section class="schedule-tabs-container" style="margin-bottom: 12px;">
-    <div class="schedule-tabs" style="border-bottom: 1.5px solid var(--border-color); padding-bottom: 8px; margin-bottom: 20px; display: flex; gap: 12px;">
+    <div class="schedule-tabs" style="border-bottom: 1.5px solid var(--border-color); padding-bottom: 8px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
         <button class="tab-btn {% if active_tab == 'catalog' %}active{% endif %}" data-tab="tab-catalog" style="font-family: 'Outfit', sans-serif;">Library Catalog</button>
         <button class="tab-btn {% if active_tab == 'requests' %}active{% endif %}" data-tab="tab-requests" style="font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 6px;">
             Community Suggestions
             {% if requested_items|length > 0 %}
             <span style="background-color: var(--primary); color: white; font-size: 11px; padding: 2px 6px; border-radius: 10px; font-weight: 700;">{{ requested_items|length }}</span>
             {% endif %}
+        </button>
+        <button class="tab-btn {% if active_tab == 'seasonal' %}active{% endif %}" data-tab="tab-seasonal" style="font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 6px;">
+            Seasonal Guide 🌟
         </button>
     </div>
 </section>
@@ -221,6 +224,111 @@
             <p style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">
                 No plant requests pending. Be the first to suggest one!
             </p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<!-- TAB CONTENT 3: seasonal -->
+<div class="tab-content {% if active_tab == 'seasonal' %}active{% endif %}" id="tab-seasonal">
+    <section style="margin-bottom: 24px;">
+        <div class="seasonal-guide-header" style="background: var(--bg-card); border-radius: var(--radius-md); padding: 20px; border: 1.5px solid var(--border-color); margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h3 id="seasonal-guide-title" style="font-size: 18px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <span id="seasonal-guide-emoji">{{ season_meta.emoji }}</span>
+                        <span id="seasonal-guide-season-name">{{ season_meta.name }}</span> Gardening Guide
+                    </h3>
+                    <p id="seasonal-guide-tagline" style="color: var(--text-secondary); font-size: 13px; margin: 6px 0 0 0;">"{{ season_meta.tagline }}"</p>
+                </div>
+                
+                <!-- Season switcher buttons -->
+                <div class="season-switcher" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="season-switch-btn {% if current_season == 'Spring' %}active{% endif %}" data-season="Spring" style="background-color: var(--bg-main); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-family: 'Outfit', sans-serif; font-size: 12.5px; cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 4px; font-weight: 600;">
+                        🌸 Spring
+                    </button>
+                    <button class="season-switch-btn {% if current_season == 'Summer' %}active{% endif %}" data-season="Summer" style="background-color: var(--bg-main); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-family: 'Outfit', sans-serif; font-size: 12.5px; cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 4px; font-weight: 600;">
+                        ☀️ Summer
+                    </button>
+                    <button class="season-switch-btn {% if current_season == 'Autumn' %}active{% endif %}" data-season="Autumn" style="background-color: var(--bg-main); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-family: 'Outfit', sans-serif; font-size: 12.5px; cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 4px; font-weight: 600;">
+                        🍁 Autumn
+                    </button>
+                    <button class="season-switch-btn {% if current_season == 'Winter' %}active{% endif %}" data-season="Winter" style="background-color: var(--bg-main); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-family: 'Outfit', sans-serif; font-size: 12.5px; cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 4px; font-weight: 600;">
+                        ❄️ Winter
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid of seasonal suggested plants -->
+        <div class="library-grid" id="seasonal-plants-grid">
+            {% for item in seasonal_suggestions %}
+            <div class="library-card seasonal-card-item">
+                <div class="library-img-wrapper" style="position: relative;">
+                    <img class="library-img" src="{{ url_for('static', filename='images/plants/' + (item.image or 'default_plant.svg')) }}" alt="{{ item.plant_name }}">
+                    <span class="difficulty-badge {{ item.care_level | lower }}">{{ item.care_level }}</span>
+                    <span class="season-badge" style="position: absolute; top: 12px; left: 12px; background-color: var(--primary); color: white; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 12px; box-shadow: var(--shadow-sm);">
+                        {{ item.best_season }}
+                    </span>
+                </div>
+                
+                <div class="library-title">{{ item.plant_name }}</div>
+                <div class="library-botanical">{{ item.botanical_name }}</div>
+                
+                <div class="library-details" style="margin-bottom: 12px;">
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fbc02d">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <span>{{ item.sunlight }}</span>
+                    </div>
+                    
+                    <div class="library-detail-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--status-water)">
+                            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                        </svg>
+                        <span>{{ item.watering }}</span>
+                    </div>
+                </div>
+
+                <div class="seasonal-tip-box" style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; background-color: var(--bg-main); padding: 10px; border-radius: 8px; margin-bottom: 16px; min-height: 54px; text-align: left; border-left: 3px solid var(--primary);">
+                    <strong>Why Grow Now?</strong> <span class="seasonal-tip-text">{{ item.seasonal_tip }}</span>
+                </div>
+                
+                <div style="display: flex; gap: 8px; margin-top: auto;">
+                    <button class="library-btn open-lib-view-btn" style="flex: 1; margin: 0; padding: 8px; font-size: 12.5px;"
+                            data-plant-name="{{ item.plant_name }}"
+                            data-botanical-name="{{ item.botanical_name }}"
+                            data-category="{{ item.category }}"
+                            data-image="{{ url_for('static', filename='images/plants/' + (item.image or 'default_plant.svg')) }}"
+                            data-care-level="{{ item.care_level }}"
+                            data-sunlight="{{ item.sunlight }}"
+                            data-watering="{{ item.watering }}"
+                            data-description="{{ item.description }}">
+                        Details
+                    </button>
+                    
+                    <form action="{{ url_for('add_starter_plant') }}" method="POST" style="margin: 0; flex: 1.2;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="plant_name" value="{{ item.plant_name }}">
+                        <button type="submit" class="btn-primary" style="width: 100%; border-radius: 12px; font-size: 12px; padding: 9px; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; height: 38px; border: none; box-sizing: border-box;">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            Add to Garden
+                        </button>
+                    </form>
+                </div>
+            </div>
             {% endfor %}
         </div>
     </section>
@@ -407,8 +515,10 @@
         const libCare = document.getElementById('lib-view-care');
         const libDescription = document.getElementById('lib-view-description');
         
-        document.querySelectorAll('.open-lib-view-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+        // Use event delegation for opening plant details, to work with dynamic AJAX-loaded cards
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.open-lib-view-btn');
+            if (btn) {
                 const name = btn.getAttribute('data-plant-name');
                 const botanical = btn.getAttribute('data-botanical-name');
                 const category = btn.getAttribute('data-category');
@@ -426,9 +536,8 @@
                 // Care level badge
                 libCareBadge.className = 'difficulty-badge ' + careLevel.toLowerCase();
                 libCareBadge.textContent = careLevel;
-                libCareBadge.style.position = 'static'; // reset absolute layout in modal header
+                libCareBadge.style.position = 'static'; 
                 
-                // Shorten text if too long for grid cells
                 libWatering.textContent = watering.replace('Water every ', '');
                 libWatering.title = watering;
                 libSunlight.textContent = sunlight;
@@ -438,7 +547,7 @@
                 libDescription.textContent = description;
                 
                 libModal.classList.add('show');
-            });
+            }
         });
 
         // Preserve active tab state in browser history if tab changes
@@ -449,6 +558,115 @@
                 const url = new URL(window.location);
                 url.searchParams.set('tab', tabName);
                 window.history.pushState({}, '', url);
+            });
+        });
+
+        // --- Seasonal Switcher AJAX logic ---
+        const seasonSwitchButtons = document.querySelectorAll('.season-switch-btn');
+        const seasonalPlantsGrid = document.getElementById('seasonal-plants-grid');
+        const guideTitle = document.getElementById('seasonal-guide-season-name');
+        const guideEmoji = document.getElementById('seasonal-guide-emoji');
+        const guideTagline = document.getElementById('seasonal-guide-tagline');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').getAttribute('content') : '';
+
+        seasonSwitchButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const season = btn.getAttribute('data-season');
+                
+                // Add active class
+                seasonSwitchButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Fade out grid slightly
+                seasonalPlantsGrid.style.opacity = '0.4';
+                seasonalPlantsGrid.style.transition = 'opacity 0.2s ease';
+                
+                fetch(`/api/seasonal-suggestions?season=${season}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Update header metadata
+                            guideTitle.textContent = data.season;
+                            guideEmoji.textContent = data.metadata.emoji;
+                            guideTagline.textContent = `"${data.metadata.tagline}"`;
+                            
+                            // Rebuild grid content
+                            seasonalPlantsGrid.innerHTML = '';
+                            if (data.suggestions.length === 0) {
+                                seasonalPlantsGrid.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">No suggestions found for this season.</p>';
+                            } else {
+                                data.suggestions.forEach(item => {
+                                    const card = document.createElement('div');
+                                    card.className = 'library-card seasonal-card-item';
+                                    card.innerHTML = `
+                                        <div class="library-img-wrapper" style="position: relative;">
+                                            <img class="library-img" src="/static/images/plants/${item.image || 'default_plant.svg'}" alt="${item.plant_name}">
+                                            <span class="difficulty-badge ${item.care_level.toLowerCase()}">${item.care_level}</span>
+                                            <span class="season-badge" style="position: absolute; top: 12px; left: 12px; background-color: var(--primary); color: white; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 12px; box-shadow: var(--shadow-sm);">${item.best_season}</span>
+                                        </div>
+                                        <div class="library-title">${item.plant_name}</div>
+                                        <div class="library-botanical">${item.botanical_name || ''}</div>
+                                        <div class="library-details" style="margin-bottom: 12px;">
+                                            <div class="library-detail-item">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fbc02d">
+                                                    <circle cx="12" cy="12" r="5"></circle>
+                                                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                                                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                                                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                                                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                                                </svg>
+                                                <span>${item.sunlight}</span>
+                                            </div>
+                                            <div class="library-detail-item">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--status-water)">
+                                                    <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-3.5-4-6.5c-.5 3-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+                                                </svg>
+                                                <span>${item.watering}</span>
+                                            </div>
+                                        </div>
+                                        <div class="seasonal-tip-box" style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; background-color: var(--bg-main); padding: 10px; border-radius: 8px; margin-bottom: 16px; min-height: 54px; text-align: left; border-left: 3px solid var(--primary);">
+                                            <strong>Why Grow Now?</strong> <span class="seasonal-tip-text">${item.seasonal_tip}</span>
+                                        </div>
+                                        <div style="display: flex; gap: 8px; margin-top: auto;">
+                                            <button class="library-btn open-lib-view-btn" style="flex: 1; margin: 0; padding: 8px; font-size: 12.5px;"
+                                                    data-plant-name="${item.plant_name}"
+                                                    data-botanical-name="${item.botanical_name || ''}"
+                                                    data-category="${item.category}"
+                                                    data-image="/static/images/plants/${item.image || 'default_plant.svg'}"
+                                                    data-care-level="${item.care_level}"
+                                                    data-sunlight="${item.sunlight}"
+                                                    data-watering="${item.watering}"
+                                                    data-description="${item.description}">
+                                                Details
+                                            </button>
+                                            <form action="/myplants/add-starter" method="POST" style="margin: 0; flex: 1.2;">
+                                                <input type="hidden" name="csrf_token" value="${csrfToken}">
+                                                <input type="hidden" name="plant_name" value="${item.plant_name}">
+                                                <button type="submit" class="btn-primary" style="width: 100%; border-radius: 12px; font-size: 12px; padding: 9px; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; height: 38px; border: none; box-sizing: border-box;">
+                                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
+                                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                    </svg>
+                                                    Add to Garden
+                                                </button>
+                                            </form>
+                                        </div>
+                                    `;
+                                    seasonalPlantsGrid.appendChild(card);
+                                });
+                            }
+                        }
+                        // Fade back in
+                        seasonalPlantsGrid.style.opacity = '1';
+                    })
+                    .catch(err => {
+                        console.error('Error fetching seasonal suggestions:', err);
+                        seasonalPlantsGrid.style.opacity = '1';
+                    });
             });
         });
     });

@@ -233,5 +233,98 @@
     }
 }
 
+/* --- SEASONAL GUIDE SPECIFIC STYLING --- */
+.season-switcher {
+    display: flex;
+    gap: 8px;
+}
+
+.season-switch-btn {
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-card);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.season-switch-btn:hover {
+    background-color: var(--bg-main);
+    border-color: var(--text-muted);
+}
+
+/* Season Active States */
+.season-switch-btn.active[data-season="Spring"] {
+    background-color: #ffb7b2 !important;
+    border-color: #ffb7b2 !important;
+    color: #5a1e1e !important;
+}
+
+.season-switch-btn.active[data-season="Summer"] {
+    background-color: #ffd166 !important;
+    border-color: #ffd166 !important;
+    color: #5a3c00 !important;
+}
+
+.season-switch-btn.active[data-season="Autumn"] {
+    background-color: #f77f00 !important;
+    border-color: #f77f00 !important;
+    color: #ffffff !important;
+}
+
+.season-switch-btn.active[data-season="Winter"] {
+    background-color: #118ab2 !important;
+    border-color: #118ab2 !important;
+    color: #ffffff !important;
+}
+
+.seasonal-card-item {
+    transition: all var(--transition-smooth);
+    border: 1.5px solid var(--border-color);
+}
+
+.seasonal-card-item:hover {
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow-lg);
+}
+
+.seasonal-tip-box {
+    margin-top: 10px;
+    border-left: 3.5px solid var(--primary);
+    transition: border-color var(--transition-fast);
+}
+
+body.dark-theme .season-switch-btn {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+}
+
+body.dark-theme .season-switch-btn.active[data-season="Spring"] {
+    background-color: #5c2c2c !important;
+    border-color: #5c2c2c !important;
+    color: #ffb7b2 !important;
+}
+
+body.dark-theme .season-switch-btn.active[data-season="Summer"] {
+    background-color: #5c4412 !important;
+    border-color: #5c4412 !important;
+    color: #ffd166 !important;
+}
+
+body.dark-theme .season-switch-btn.active[data-season="Autumn"] {
+    background-color: #8c3200 !important;
+    border-color: #8c3200 !important;
+    color: #ffcc99 !important;
+}
+
+body.dark-theme .season-switch-btn.active[data-season="Winter"] {
+    background-color: #0c4d66 !important;
+    border-color: #0c4d66 !important;
+    color: #cceeff !important;
+}
+
 
 

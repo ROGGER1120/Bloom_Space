@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS plant_library (
     watering TEXT, -- e.g., "Water every 7-10 days"
     description TEXT,
     category TEXT, -- Succulent, Indoor Plant, Flowering Plant, Edible Plant, Climber, Herb
-    image TEXT
+    image TEXT,
+    best_season TEXT DEFAULT 'All Year'
 );
 
 -- Watering Schedule Table

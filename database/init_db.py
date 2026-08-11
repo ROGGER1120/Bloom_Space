@@ -69,34 +69,34 @@ def init_db():
     # 2. Seed Plant Library Catalog (12 Standard Plants)
     library_plants = [
         ('Aloe Vera', 'Aloe barbadensis miller', 'Easy', 'Bright Indirect Light', 'Water every 7-10 days', 
-         'A succulent plant species of the genus Aloe. Famous for its soothing gel and air-purifying qualities.', 'Succulent', 'aloe_vera.svg'),
+         'A succulent plant species of the genus Aloe. Famous for its soothing gel and air-purifying qualities.', 'Succulent', 'aloe_vera.svg', 'All Year'),
         ('Snake Plant', 'Sansevieria trifasciata', 'Easy', 'Low to Bright Light', 'Water every 10-14 days', 
-         'An extremely hardy indoor plant with upright sword-like leaves. Excellent at filtering indoor air.', 'Indoor Plant', 'snake_plant.svg'),
+         'An extremely hardy indoor plant with upright sword-like leaves. Excellent at filtering indoor air.', 'Indoor Plant', 'snake_plant.svg', 'All Year'),
         ('Peace Lily', 'Spathiphyllum wallisii', 'Easy', 'Low to Bright Light', 'Water every 5-7 days', 
-         'A popular indoor plant known for its dark green leaves and elegant white blooms. Prefers moist soil.', 'Indoor Plant', 'peace_lily.svg'),
+         'A popular indoor plant known for its dark green leaves and elegant white blooms. Prefers moist soil.', 'Indoor Plant', 'peace_lily.svg', 'Spring'),
         ('Jasmine', 'Jasminum officinale', 'Moderate', 'Bright Direct Light', 'Water every 2-3 days', 
-         'A climbing vine known for its incredibly fragrant white flowers. Thrives in warm, sunny spots.', 'Flowering Plant', 'jasmine.svg'),
+         'A climbing vine known for its incredibly fragrant white flowers. Thrives in warm, sunny spots.', 'Flowering Plant', 'jasmine.svg', 'Summer'),
         ('Rose', 'Rosa', 'Moderate', 'Bright Direct Light', 'Water every 2-3 days', 
-         'Classic garden flower with gorgeous aromatic blooms. Needs regular watering and good sunlight.', 'Flowering Plant', 'rose.svg'),
+         'Classic garden flower with gorgeous aromatic blooms. Needs regular watering and good sunlight.', 'Flowering Plant', 'rose.svg', 'Spring'),
         ('Money Plant', 'Epipremnum aureum', 'Easy', 'Low to Bright Light', 'Water every 7-10 days', 
-         'A fast-growing climber with heart-shaped, variegated leaves. Thrives with minimal care.', 'Climber', 'money_plant.svg'),
+         'A fast-growing climber with heart-shaped, variegated leaves. Thrives with minimal care.', 'Climber', 'money_plant.svg', 'All Year'),
         ('Green Chilli', 'Capsicum annuum', 'Moderate', 'Bright Direct Light', 'Water every 2-3 days', 
-         'An edible plant producing spicy green chillies. Requires plenty of sunshine and damp soil.', 'Edible Plant', 'green_chilli.svg'),
+         'An edible plant producing spicy green chillies. Requires plenty of sunshine and damp soil.', 'Edible Plant', 'green_chilli.svg', 'Summer'),
         ('Tulsi (Holy Basil)', 'Ocimum tenuiflorum', 'Easy', 'Bright Direct Light', 'Water every 1-2 days', 
-         'A sacred aromatic herb in Hindu culture, valued for its medicinal properties and herbal tea.', 'Herb', 'tulsi.svg'),
+         'A sacred aromatic herb in Hindu culture, valued for its medicinal properties and herbal tea.', 'Herb', 'tulsi.svg', 'Summer'),
         ('Mint', 'Mentha', 'Easy', 'Bright Direct Light', 'Water every 1-2 days', 
-         'A highly aromatic herb that spreads quickly. Prefers moist soil and partial to full sunlight.', 'Herb', 'mint.svg'),
+         'A highly aromatic herb that spreads quickly. Prefers moist soil and partial to full sunlight.', 'Herb', 'mint.svg', 'Spring'),
         ('Coriander', 'Coriandrum sativum', 'Easy', 'Bright Direct Light', 'Water every 1-2 days', 
-         'A fresh annual herb widely used in cooking. Requires moist, well-draining soil.', 'Herb', 'coriander.svg'),
+         'A fresh annual herb widely used in cooking. Requires moist, well-draining soil.', 'Herb', 'coriander.svg', 'Winter'),
         ('Spanish Plant', 'Plectranthus coleoides', 'Easy', 'Low to Bright Light', 'Water every 7-10 days', 
-         'An attractive trailing indoor plant with scalloped, white-bordered green leaves.', 'Indoor Plant', 'spanish_plant.svg'),
+         'An attractive trailing indoor plant with scalloped, white-bordered green leaves.', 'Indoor Plant', 'spanish_plant.svg', 'Autumn'),
         ('Curry Leaves', 'Murraya koenigii', 'Easy', 'Bright Direct Light', 'Water every 2-3 days', 
-         'A tropical to sub-tropical tree in the family Rutaceae, native to India. Highly aromatic leaves.', 'Herb', 'curry_leaves.svg')
+         'A tropical to sub-tropical tree in the family Rutaceae, native to India. Highly aromatic leaves.', 'Herb', 'curry_leaves.svg', 'Summer')
     ]
     
     cursor.executemany("""
-        INSERT INTO plant_library (plant_name, botanical_name, care_level, sunlight, watering, description, category, image)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO plant_library (plant_name, botanical_name, care_level, sunlight, watering, description, category, image, best_season)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, library_plants)
     print("Seeded plant library catalog.")
 
