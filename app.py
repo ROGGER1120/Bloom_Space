@@ -1,5 +1,7 @@
 import os
-import sqlite3
+import psycopg
+from psycopg import sql
+
 import json
 import requests
 import calendar
@@ -39,87 +41,76 @@ google = oauth.register(
 )
 
 # Database Connection Helper
+POSTGRES_CONFIG = {
+    "host": os.environ.get("POSTGRES_HOST", "localhost"),
+    "port": int(os.environ.get("POSTGRES_PORT", "5432")),
+    "dbname": os.environ.get("POSTGRES_DB", "bloom_space"),
+    "user": os.environ.get("POSTGRES_USER", "postgres"),
+    "password": os.environ.get("POSTGRES_PASSWORD", "bloom_password"),
+}
+
+
+class SQLiteCompatibleRow:
+    """Allows PostgreSQL rows to be accessed as both row['column'] and row[0]."""
+    def __init__(self, values, columns):
+        self._values = tuple(values)
+        self._columns = columns
+        self._index = {name: i for i, name in enumerate(columns)}
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return self._values[self._index[key]]
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self):
+        return len(self._values)
+
+    def keys(self):
+        return self._columns
+
+    def values(self):
+        return self._values
+
+    def items(self):
+        return ((name, self._values[i]) for i, name in enumerate(self._columns))
+
+    def __contains__(self, key):
+        return key in self._index if isinstance(key, str) else key < len(self._values)
+
+    def __repr__(self):
+        return repr(dict(self.items()))
+
+
+def sqlite_compatible_row(cursor):
+    if cursor.description is None:
+        return psycopg.rows.no_result
+    columns = [desc.name for desc in cursor.description]
+    return lambda values: SQLiteCompatibleRow(values, columns)
+
+
 def get_db():
     db = getattr(g, '_database', None)
-    if db is None:
-        db = g._database = sqlite3.connect(app.config['DATABASE'])
-        db.row_factory = sqlite3.Row
-        # Enable foreign key support
-        db.execute("PRAGMA foreign_keys = ON")
-        # Ensure notifications table exists
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS notifications (
-                notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                plant_id INTEGER,
-                title TEXT NOT NULL,
-                message TEXT NOT NULL,
-                category TEXT DEFAULT 'info',
-                is_read INTEGER DEFAULT 0,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-                FOREIGN KEY(plant_id) REFERENCES my_plants(plant_id) ON DELETE SET NULL
-            )
-        """)
-        
-        # Ensure password_resets table exists
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS password_resets (
-                email TEXT PRIMARY KEY,
-                token TEXT NOT NULL,
-                expires_at TEXT NOT NULL
-            )
-        """)
-
-        # Ensure plant_requests table exists
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS plant_requests (
-                request_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                plant_name TEXT NOT NULL,
-                botanical_name TEXT,
-                care_level TEXT,
-                sunlight TEXT,
-                watering TEXT,
-                description TEXT,
-                category TEXT,
-                votes_count INTEGER DEFAULT 1,
-                status TEXT DEFAULT 'Pending',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE
-            )
-        """)
-
-        # Ensure request_votes table exists
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS request_votes (
-                vote_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                request_id INTEGER NOT NULL,
-                user_id INTEGER NOT NULL,
-                FOREIGN KEY(request_id) REFERENCES plant_requests(request_id) ON DELETE CASCADE,
-                FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-                UNIQUE(request_id, user_id)
-            )
-        """)
-        
-        # Dynamic migration: ensure best_season column exists in plant_library
-        try:
-            db.execute("SELECT best_season FROM plant_library LIMIT 1")
-        except sqlite3.OperationalError:
-            db.execute("ALTER TABLE plant_library ADD COLUMN best_season TEXT DEFAULT 'All Year'")
-            db.execute("UPDATE plant_library SET best_season = 'Spring' WHERE plant_name IN ('Peace Lily', 'Rose', 'Mint')")
-            db.execute("UPDATE plant_library SET best_season = 'Summer' WHERE plant_name IN ('Jasmine', 'Green Chilli', 'Tulsi (Holy Basil)', 'Curry Leaves')")
-            db.execute("UPDATE plant_library SET best_season = 'Winter' WHERE plant_name = 'Coriander'")
-            db.execute("UPDATE plant_library SET best_season = 'Autumn' WHERE plant_name = 'Spanish Plant'")
-            
-        db.commit()
+    if db is None or db.closed:
+        db = g._database = psycopg.connect(
+            host=POSTGRES_CONFIG["host"],
+            port=POSTGRES_CONFIG["port"],
+            dbname=POSTGRES_CONFIG["dbname"],
+            user=POSTGRES_CONFIG["user"],
+            password=POSTGRES_CONFIG["password"],
+            row_factory=sqlite_compatible_row
+        )
     return db
+
 
 @app.teardown_appcontext
 def close_connection(exception):
     db = getattr(g, '_database', None)
-    if db is not None:
+    if db is not None and not db.closed:
         db.close()
+
 
 # Session check decorator
 def login_required(f):
@@ -131,7 +122,7 @@ def login_required(f):
         
         # Verify user exists in database to avoid stale session 500 errors
         db = get_db()
-        user = db.execute("SELECT user_id FROM users WHERE user_id = ?", (session['user_id'],)).fetchone()
+        user = db.execute("SELECT user_id FROM users WHERE user_id = %s", (session['user_id'],)).fetchone()
         if not user:
             session.clear()
             return redirect(url_for('login'))
@@ -204,15 +195,18 @@ def get_watering_action_count(db, user_id, start_date=None, end_date=None):
     query = """
         SELECT COUNT(*)
         FROM garden_journal
-        WHERE user_id = ? AND title LIKE 'Watered %'
+        WHERE user_id = %s
+          AND title LIKE CONCAT('Watered ', CHR(37))
     """
+
     params = [user_id]
 
     if start_date:
-        query += " AND date(created_at) >= ?"
+        query += " AND created_at::date >= %s"
         params.append(start_date)
+
     if end_date:
-        query += " AND date(created_at) <= ?"
+        query += " AND created_at::date <= %s"
         params.append(end_date)
 
     return db.execute(query, params).fetchone()[0]
@@ -226,9 +220,9 @@ def get_recent_care_activities(db, user_id, limit=6):
             COALESCE(j.category, 'Activity') AS detail,
             j.created_at
         FROM garden_journal j
-        WHERE j.user_id = ?
-        ORDER BY datetime(j.created_at) DESC, j.journal_id DESC
-        LIMIT ?
+        WHERE j.user_id = %s
+        ORDER BY j.created_at::timestamp DESC, j.journal_id DESC
+        LIMIT %s
     """, (user_id, limit)).fetchall()
 
 
@@ -238,12 +232,12 @@ def get_watering_trend(db, user_id, reference_dt=None, days=7):
     start_day = today - timedelta(days=days - 1)
 
     rows = db.execute("""
-        SELECT date(created_at) AS activity_date, COUNT(*) AS total
+        SELECT created_at::date AS activity_date, COUNT(*) AS total
         FROM garden_journal
-        WHERE user_id = ?
+        WHERE user_id = %s
           AND title LIKE 'Watered %'
-          AND date(created_at) BETWEEN ? AND ?
-        GROUP BY date(created_at)
+          AND created_at::date BETWEEN %s AND %s
+        GROUP BY created_at::date
     """, (user_id, start_day.isoformat(), today.isoformat())).fetchall()
     counts_by_day = {row['activity_date']: row['total'] for row in rows}
 
@@ -275,9 +269,9 @@ def get_care_streak_days(db, user_id, reference_dt=None):
     activity_dates = {
         row['activity_date']
         for row in db.execute("""
-            SELECT DISTINCT date(created_at) AS activity_date
+            SELECT DISTINCT created_at::date AS activity_date
             FROM garden_journal
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchall()
         if row['activity_date']
     }
@@ -304,7 +298,7 @@ def inject_user():
     
     if 'user_id' in session:
         db = get_db()
-        user = db.execute("SELECT * FROM users WHERE user_id = ?", (session['user_id'],)).fetchone()
+        user = db.execute("SELECT * FROM users WHERE user_id = %s", (session['user_id'],)).fetchone()
         if user:
             user_dict = dict(user)
             # Parse preferences JSON
@@ -386,7 +380,7 @@ def login():
         remember = request.form.get('remember')
         
         db = get_db()
-        user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        user = db.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
         
         if user and check_password_hash(user['password'], password):
             session['user_id'] = user['user_id']
@@ -415,7 +409,7 @@ def register():
             return render_template('login.html', active_form='signup')
             
         db = get_db()
-        existing = db.execute("SELECT user_id FROM users WHERE email = ?", (email,)).fetchone()
+        existing = db.execute("SELECT user_id FROM users WHERE email = %s", (email,)).fetchone()
         if existing:
             flash('Email address already registered.', 'error')
             return render_template('login.html', active_form='signup')
@@ -434,7 +428,8 @@ def register():
             cursor = db.cursor()
             cursor.execute("""
                 INSERT INTO users (full_name, email, password, profile_image, bio, timezone, preferences)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING user_id
             """, (
                 full_name,
                 email,
@@ -447,7 +442,7 @@ def register():
             db.commit()
             
             # Auto-login after registration
-            user_id = cursor.lastrowid
+            user_id = cursor.fetchone()['user_id']
             session['user_id'] = user_id
             session['user_name'] = full_name
             flash('Registration successful! Welcome to Bloom Space.', 'success')
@@ -511,7 +506,7 @@ def google_callback():
         return redirect(url_for('login'))
 
     db = get_db()
-    user = db.execute("SELECT * FROM users WHERE email = ?", (google_email,)).fetchone()
+    user = db.execute("SELECT * FROM users WHERE email = %s", (google_email,)).fetchone()
 
     if user:
         # Existing user — log them in
@@ -536,7 +531,8 @@ def google_callback():
             cursor = db.cursor()
             cursor.execute("""
                 INSERT INTO users (full_name, email, password, profile_image, bio, timezone, preferences)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING user_id
             """, (
                 google_name,
                 google_email,
@@ -547,7 +543,7 @@ def google_callback():
                 default_preferences
             ))
             db.commit()
-            session['user_id']   = cursor.lastrowid
+            session['user_id']   = cursor.fetchone()['user_id']
             session['user_name'] = google_name
             flash(f'Welcome to Bloom Space, {google_name}! 🌱 Your account has been created.', 'success')
         except Exception as e:
@@ -561,7 +557,7 @@ def google_callback():
 # --- DASHBOARD ---
 
 def ensure_user_data_seeded(db, user_id):
-    count = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
+    count = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
     if count > 0:
         return
         
@@ -584,17 +580,18 @@ def ensure_user_data_seeded(db, user_id):
     for name, species, freq, sun, img, loc, last_w, next_w, stat, date_add in plants_data:
         cursor = db.execute("""
             INSERT INTO my_plants (user_id, plant_name, species, watering_frequency, sunlight, image, location, last_watered_date, next_watering_date, status, date_added)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING plant_id
         """, (user_id, name, species, freq, sun, img, loc, last_w.strftime('%Y-%m-%d'), next_w.strftime('%Y-%m-%d'), stat, date_add.strftime('%Y-%m-%d')))
-        plant_ids[name] = cursor.lastrowid
+        plant_ids[name] = cursor.fetchone()['plant_id']
         
-    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (?, ?, ?)", 
+    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (%s, %s, %s)", 
                (plant_ids['Aloe Vera'], today.strftime('%Y-%m-%d'), 'Pending'))
-    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (?, ?, ?)", 
+    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (%s, %s, %s)", 
                (plant_ids['Rose'], (today - timedelta(days=1)).strftime('%Y-%m-%d'), 'Pending'))
-    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (?, ?, ?)", 
+    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (%s, %s, %s)", 
                (plant_ids['Green Chilli'], (today - timedelta(days=2)).strftime('%Y-%m-%d'), 'Pending'))
-    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (?, ?, ?)", 
+    db.execute("INSERT INTO watering_schedule (plant_id, watering_date, status) VALUES (%s, %s, %s)", 
                (plant_ids['Peace Lily'], today.strftime('%Y-%m-%d'), 'Pending'))
 
     journal_entries = [
@@ -608,7 +605,7 @@ def ensure_user_data_seeded(db, user_id):
     for uid, pid, title, note, img, cat, dt in journal_entries:
         db.execute("""
             INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (uid, pid, title, note, img, cat, dt))
         
     db.commit()
@@ -617,12 +614,12 @@ def ensure_user_data_seeded(db, user_id):
     ensure_user_notifications_seeded(db, user_id)
 
 def ensure_user_notifications_seeded(db, user_id):
-    count = db.execute("SELECT COUNT(*) FROM notifications WHERE user_id = ?", (user_id,)).fetchone()[0]
+    count = db.execute("SELECT COUNT(*) FROM notifications WHERE user_id = %s", (user_id,)).fetchone()[0]
     if count > 0:
         return
         
     # Get user's plants to tie notifications to real plants if possible
-    plants = db.execute("SELECT * FROM my_plants WHERE user_id = ?", (user_id,)).fetchall()
+    plants = db.execute("SELECT * FROM my_plants WHERE user_id = %s", (user_id,)).fetchall()
     plant_dict = {p['plant_name']: p['plant_id'] for p in plants}
     
     # We will seed some standard notifications
@@ -653,7 +650,7 @@ def ensure_user_notifications_seeded(db, user_id):
     for uid, pid, title, msg, cat, is_r, dt in notifications:
         db.execute("""
             INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (uid, pid, title, msg, cat, is_r, dt))
     db.commit()
 
@@ -662,7 +659,7 @@ def check_and_generate_dynamic_notifications(db, user_id):
     today_str = today.strftime('%Y-%m-%d')
     
     # Fetch all plants for user
-    plants = db.execute("SELECT * FROM my_plants WHERE user_id = ?", (user_id,)).fetchall()
+    plants = db.execute("SELECT * FROM my_plants WHERE user_id = %s", (user_id,)).fetchall()
     
     cursor = db.cursor()
     
@@ -677,13 +674,13 @@ def check_and_generate_dynamic_notifications(db, user_id):
             # Check if active unread notification already exists for this plant's overdue status
             exists = cursor.execute("""
                 SELECT COUNT(*) FROM notifications 
-                WHERE user_id = ? AND is_read = 0 AND title = 'Watering Overdue!' AND message LIKE ?
+                WHERE user_id = %s AND is_read = 0 AND title = 'Watering Overdue!' AND message LIKE %s
             """, (user_id, f"%{plant_name}%")).fetchone()[0]
             
             if exists == 0:
                 cursor.execute("""
                     INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-                    VALUES (?, ?, ?, ?, 'watering', 0, ?)
+                    VALUES (%s, %s, %s, %s, 'watering', 0, %s)
                 """, (user_id, plant_id, 'Watering Overdue!', 
                       f"Your {plant_name} needs watering (overdue since {next_w_str or 'yesterday'}).", 
                       today.strftime('%Y-%m-%d %H:%M:%S')))
@@ -693,13 +690,13 @@ def check_and_generate_dynamic_notifications(db, user_id):
             # Check if active unread notification already exists for this plant's today scheduled status
             exists = cursor.execute("""
                 SELECT COUNT(*) FROM notifications 
-                WHERE user_id = ? AND is_read = 0 AND title = 'Watering Scheduled' AND message LIKE ?
+                WHERE user_id = %s AND is_read = 0 AND title = 'Watering Scheduled' AND message LIKE %s
             """, (user_id, f"%{plant_name}%")).fetchone()[0]
             
             if exists == 0:
                 cursor.execute("""
                     INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-                    VALUES (?, ?, ?, ?, 'watering', 0, ?)
+                    VALUES (%s, %s, %s, %s, 'watering', 0, %s)
                 """, (user_id, plant_id, 'Watering Scheduled', 
                       f"{plant_name} is scheduled for watering today.", 
                       today.strftime('%Y-%m-%d %H:%M:%S')))
@@ -709,13 +706,13 @@ def check_and_generate_dynamic_notifications(db, user_id):
             # Check if active unread notification already exists for this plant
             exists = cursor.execute("""
                 SELECT COUNT(*) FROM notifications 
-                WHERE user_id = ? AND is_read = 0 AND title = 'Plant Needs Attention' AND message LIKE ?
+                WHERE user_id = %s AND is_read = 0 AND title = 'Plant Needs Attention' AND message LIKE %s
             """, (user_id, f"%{plant_name}%")).fetchone()[0]
             
             if exists == 0:
                 cursor.execute("""
                     INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-                    VALUES (?, ?, ?, ?, 'attention', 0, ?)
+                    VALUES (%s, %s, %s, %s, 'attention', 0, %s)
                 """, (user_id, plant_id, 'Plant Needs Attention', 
                       f"{plant_name} is showing signs of stress. Check its light and moisture levels.", 
                       today.strftime('%Y-%m-%d %H:%M:%S')))
@@ -800,8 +797,8 @@ def get_seasonal_suggestions_data(db, season):
     # Order by specific season first, then All Year
     plants = db.execute("""
         SELECT * FROM plant_library 
-        WHERE best_season = ? OR best_season = 'All Year'
-        ORDER BY CASE WHEN best_season = ? THEN 0 ELSE 1 END ASC, plant_name ASC
+        WHERE best_season = %s OR best_season = 'All Year'
+        ORDER BY CASE WHEN best_season = %s THEN 0 ELSE 1 END ASC, plant_name ASC
         LIMIT 4
     """, (season, season)).fetchall()
     
@@ -821,17 +818,17 @@ def dashboard():
     user_id = session['user_id']
     
     # 1. Fetch plants counts
-    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
     
-    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Healthy'", (user_id,)).fetchone()[0]
-    needs_water = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Water'", (user_id,)).fetchone()[0]
-    needs_attention = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
+    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Healthy'", (user_id,)).fetchone()[0]
+    needs_water = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Water'", (user_id,)).fetchone()[0]
+    needs_attention = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
     
     # New plants added this month
     start_of_month = datetime.now().replace(day=1).strftime('%Y-%m-%d')
     new_plants = db.execute("""
         SELECT COUNT(*) FROM my_plants 
-        WHERE user_id = ? AND date_added >= ?
+        WHERE user_id = %s AND date_added >= %s
     """, (user_id, start_of_month)).fetchone()[0]
     
     # Fetch starter plants for onboarding wizard when total_plants == 0
@@ -868,7 +865,7 @@ def dashboard():
     # Query new plants count
     new_plants_month = db.execute("""
         SELECT COUNT(*) FROM my_plants
-        WHERE user_id = ? AND date_added >= ? AND date_added <= ?
+        WHERE user_id = %s AND date_added >= %s AND date_added <= %s
     """, (user_id, start_date, end_date)).fetchone()[0]
     
     # Generate dynamic month options for filter dropdown (from 3 months prior to 1 month ahead)
@@ -889,7 +886,7 @@ def dashboard():
     # 2. Upcoming tasks
     upcoming_tasks = db.execute("""
         SELECT * FROM my_plants
-        WHERE user_id = ?
+        WHERE user_id = %s
         ORDER BY next_watering_date ASC
         LIMIT 4
     """, (user_id,)).fetchall()
@@ -898,7 +895,7 @@ def dashboard():
     recent_activities = db.execute("""
         SELECT j.title, j.created_at, j.category 
         FROM garden_journal j
-        WHERE j.user_id = ?
+        WHERE j.user_id = %s
         ORDER BY j.created_at DESC
         LIMIT 3
     """, (user_id,)).fetchall()
@@ -908,14 +905,14 @@ def dashboard():
         SELECT mp.*, pl.description AS library_description 
         FROM my_plants mp
         LEFT JOIN plant_library pl ON mp.plant_name = pl.plant_name
-        WHERE mp.user_id = ? LIMIT 10
+        WHERE mp.user_id = %s LIMIT 10
     """, (user_id,)).fetchall()
     
     # 5. Today's schedule tasks (watering due today or overdue)
     today_str = datetime.now().strftime('%Y-%m-%d')
     today_tasks = db.execute("""
         SELECT * FROM my_plants
-        WHERE user_id = ? AND next_watering_date <= ?
+        WHERE user_id = %s AND next_watering_date <= %s
         ORDER BY next_watering_date ASC
         LIMIT 3
     """, (user_id, today_str)).fetchall()
@@ -950,7 +947,7 @@ def dashboard():
 def get_weather():
     db = get_db()
     user_id = session['user_id']
-    user = db.execute("SELECT location FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    user = db.execute("SELECT location FROM users WHERE user_id = %s", (user_id,)).fetchone()
     
     location = user['location'] if user and user['location'] else None
     
@@ -1031,11 +1028,11 @@ def myplants():
     status_filter = request.args.get('status', 'All Status')
     
     # Sub-statistics
-    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
-    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Healthy'", (user_id,)).fetchone()[0]
-    needs_water = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Water'", (user_id,)).fetchone()[0]
-    needs_attention = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
-    new_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND date_added >= ?", 
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
+    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Healthy'", (user_id,)).fetchone()[0]
+    needs_water = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Water'", (user_id,)).fetchone()[0]
+    needs_attention = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
+    new_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND date_added >= %s", 
                             (user_id, datetime.now().replace(day=1).strftime('%Y-%m-%d'))).fetchone()[0]
 
     stats = {
@@ -1050,16 +1047,16 @@ def myplants():
         SELECT mp.*, pl.description AS library_description 
         FROM my_plants mp
         LEFT JOIN plant_library pl ON mp.plant_name = pl.plant_name
-        WHERE mp.user_id = ?
+        WHERE mp.user_id = %s
     """
     params = [user_id]
     
     if search_query:
-        query += " AND (mp.plant_name LIKE ? OR mp.species LIKE ?)"
+        query += " AND (mp.plant_name LIKE %s OR mp.species LIKE %s)"
         params.extend([f"%{search_query}%", f"%{search_query}%"])
         
     if status_filter != 'All Status':
-        query += " AND mp.status = ?"
+        query += " AND mp.status = %s"
         params.append(status_filter)
         
     query += " ORDER BY mp.plant_id DESC"
@@ -1120,21 +1117,22 @@ def add_plant():
         cursor = db.cursor()
         cursor.execute("""
             INSERT INTO my_plants (user_id, plant_name, species, watering_frequency, sunlight, image, location, last_watered_date, next_watering_date, status, date_added)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING plant_id
         """, (user_id, plant_name, species, watering_frequency, sunlight, image_filename, location, today_str, next_w_str, 'Healthy', today_str))
         
-        plant_id = cursor.lastrowid
+        plant_id = cursor.fetchone()['plant_id']
         
         # Add a pending watering schedule task
         cursor.execute("""
             INSERT INTO watering_schedule (plant_id, watering_date, status)
-            VALUES (?, ?, ?)
+            VALUES (%s, %s, %s)
         """, (plant_id, next_w_str, 'Pending'))
         
         # Create a journal entry automatically
         cursor.execute("""
             INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (user_id, plant_id, f"Welcomed {plant_name} to the family! 🎉", 
               f"Added a new {species or 'plant'} to my collection. Location set to {location}. Excited to watch it grow!", 
               json.dumps([]), 'Milestone', datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
@@ -1142,7 +1140,7 @@ def add_plant():
         # Add a notification
         cursor.execute("""
             INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-            VALUES (?, ?, ?, ?, 'success', 0, ?)
+            VALUES (%s, %s, %s, %s, 'success', 0, %s)
         """, (user_id, plant_id, 'New Plant Added!', 
               f"{plant_name} was successfully added to your garden collection.", 
               datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
@@ -1166,7 +1164,7 @@ def add_starter_plant():
         flash('Plant name is required.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
         
-    catalog_item = db.execute("SELECT * FROM plant_library WHERE plant_name = ?", (plant_name,)).fetchone()
+    catalog_item = db.execute("SELECT * FROM plant_library WHERE plant_name = %s", (plant_name,)).fetchone()
     
     if catalog_item:
         species = catalog_item['category']
@@ -1199,26 +1197,27 @@ def add_starter_plant():
         cursor = db.cursor()
         cursor.execute("""
             INSERT INTO my_plants (user_id, plant_name, species, watering_frequency, sunlight, image, location, last_watered_date, next_watering_date, status, date_added)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING plant_id
         """, (user_id, plant_name, species, freq, sunlight, image, location, today_str, next_w_str, 'Healthy', today_str))
         
-        plant_id = cursor.lastrowid
+        plant_id = cursor.fetchone()['plant_id']
         
         cursor.execute("""
             INSERT INTO watering_schedule (plant_id, watering_date, status)
-            VALUES (?, ?, ?)
+            VALUES (%s, %s, %s)
         """, (plant_id, next_w_str, 'Pending'))
         
         cursor.execute("""
             INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (user_id, plant_id, f"Welcomed {plant_name} to your garden! 🎉", 
               f"Added {plant_name} as your starter plant. Next watering is scheduled in {freq} days.", 
               json.dumps([]), 'Milestone', datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
               
         cursor.execute("""
             INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-            VALUES (?, ?, ?, ?, 'success', 0, ?)
+            VALUES (%s, %s, %s, %s, 'success', 0, %s)
         """, (user_id, plant_id, 'Starter Plant Added!', 
               f"{plant_name} is now part of your garden!", 
               datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
@@ -1238,7 +1237,7 @@ def edit_plant(plant_id):
     user_id = session['user_id']
     
     # Confirm ownership
-    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = ? AND user_id = ?", (plant_id, user_id)).fetchone()
+    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = %s AND user_id = %s", (plant_id, user_id)).fetchone()
     if not plant:
         flash('Plant not found.', 'error')
         return redirect(url_for('myplants'))
@@ -1283,15 +1282,15 @@ def edit_plant(plant_id):
         cursor = db.cursor()
         cursor.execute("""
             UPDATE my_plants
-            SET plant_name = ?, species = ?, watering_frequency = ?, sunlight = ?, image = ?, location = ?, next_watering_date = ?, status = ?
-            WHERE plant_id = ? AND user_id = ?
+            SET plant_name = %s, species = %s, watering_frequency = %s, sunlight = %s, image = %s, location = %s, next_watering_date = %s, status = %s
+            WHERE plant_id = %s AND user_id = %s
         """, (plant_name, species, watering_frequency, sunlight, image_filename, location, next_watering_str, status, plant_id, user_id))
         
         # Update pending schedule date
         cursor.execute("""
             UPDATE watering_schedule
-            SET watering_date = ?
-            WHERE plant_id = ? AND status = 'Pending'
+            SET watering_date = %s
+            WHERE plant_id = %s AND status = 'Pending'
         """, (next_watering_str, plant_id))
         
         db.commit()
@@ -1309,14 +1308,14 @@ def delete_plant(plant_id):
     user_id = session['user_id']
     
     # Verify owner
-    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = ? AND user_id = ?", (plant_id, user_id)).fetchone()
+    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = %s AND user_id = %s", (plant_id, user_id)).fetchone()
     if not plant:
         flash('Plant not found.', 'error')
         return redirect(url_for('myplants'))
         
     try:
         cursor = db.cursor()
-        cursor.execute("DELETE FROM my_plants WHERE plant_id = ? AND user_id = ?", (plant_id, user_id))
+        cursor.execute("DELETE FROM my_plants WHERE plant_id = %s AND user_id = %s", (plant_id, user_id))
         db.commit()
         flash(f'Removed {plant["plant_name"]} from your collection.', 'success')
     except Exception as e:
@@ -1341,11 +1340,11 @@ def library():
     params = []
     
     if search_query:
-        query += " AND (plant_name LIKE ? OR botanical_name LIKE ? OR description LIKE ?)"
+        query += " AND (plant_name LIKE %s OR botanical_name LIKE %s OR description LIKE %s)"
         params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%"])
         
     if category != 'All Categories':
-        query += " AND category = ?"
+        query += " AND category = %s"
         params.append(category)
         
     if location != 'All':
@@ -1355,7 +1354,7 @@ def library():
             query += " AND (category = 'Flowering Plant' OR category = 'Edible Plant' OR category = 'Herb')"
             
     if difficulty != 'All':
-        query += " AND care_level = ?"
+        query += " AND care_level = %s"
         params.append(difficulty)
         
     query += " ORDER BY plant_name ASC"
@@ -1371,7 +1370,7 @@ def library():
     # Fetch pending requests
     requested_items = db.execute("""
         SELECT pr.*, u.full_name AS requester_name,
-               EXISTS(SELECT 1 FROM request_votes rv WHERE rv.request_id = pr.request_id AND rv.user_id = ?) AS has_voted
+               EXISTS(SELECT 1 FROM request_votes rv WHERE rv.request_id = pr.request_id AND rv.user_id = %s) AS has_voted
         FROM plant_requests pr
         JOIN users u ON pr.user_id = u.user_id
         WHERE pr.status = 'Pending'
@@ -1410,13 +1409,13 @@ def request_plant():
         return redirect(url_for('library', tab='requests'))
         
     # Check if the plant is already in the main catalog
-    existing_lib = db.execute("SELECT 1 FROM plant_library WHERE LOWER(plant_name) = LOWER(?)", (plant_name,)).fetchone()
+    existing_lib = db.execute("SELECT 1 FROM plant_library WHERE LOWER(plant_name) = LOWER(%s)", (plant_name,)).fetchone()
     if existing_lib:
         flash(f"'{plant_name}' is already in the plant library catalog!", 'error')
         return redirect(url_for('library', tab='requests'))
         
     # Check if already requested and pending
-    existing_req = db.execute("SELECT 1 FROM plant_requests WHERE LOWER(plant_name) = LOWER(?) AND status = 'Pending'", (plant_name,)).fetchone()
+    existing_req = db.execute("SELECT 1 FROM plant_requests WHERE LOWER(plant_name) = LOWER(%s) AND status = 'Pending'", (plant_name,)).fetchone()
     if existing_req:
         flash(f"'{plant_name}' has already been suggested and is pending upvotes!", 'error')
         return redirect(url_for('library', tab='requests'))
@@ -1428,15 +1427,16 @@ def request_plant():
         # Insert request with initial vote count of 1
         cursor.execute("""
             INSERT INTO plant_requests (user_id, plant_name, botanical_name, care_level, sunlight, watering, description, category, votes_count, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'Pending', ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1, 'Pending', %s)
+            RETURNING request_id
         """, (user_id, plant_name, botanical_name, care_level, sunlight, watering, description, category, created_at_str))
         
-        request_id = cursor.lastrowid
+        request_id = cursor.fetchone()['request_id']
         
         # Record the vote from the requester
         cursor.execute("""
             INSERT INTO request_votes (request_id, user_id)
-            VALUES (?, ?)
+            VALUES (%s, %s)
         """, (request_id, user_id))
         
         db.commit()
@@ -1455,13 +1455,13 @@ def vote_plant_request(request_id):
     user_id = session['user_id']
     
     # Check if request exists and is pending
-    req = db.execute("SELECT * FROM plant_requests WHERE request_id = ? AND status = 'Pending'", (request_id,)).fetchone()
+    req = db.execute("SELECT * FROM plant_requests WHERE request_id = %s AND status = 'Pending'", (request_id,)).fetchone()
     if not req:
         flash('Request not found or has already been approved.', 'error')
         return redirect(url_for('library', tab='requests'))
         
     # Check if user has already voted
-    has_voted = db.execute("SELECT 1 FROM request_votes WHERE request_id = ? AND user_id = ?", (request_id, user_id)).fetchone()
+    has_voted = db.execute("SELECT 1 FROM request_votes WHERE request_id = %s AND user_id = %s", (request_id, user_id)).fetchone()
     if has_voted:
         flash('You have already upvoted this plant suggestion.', 'error')
         return redirect(url_for('library', tab='requests'))
@@ -1470,13 +1470,13 @@ def vote_plant_request(request_id):
         cursor = db.cursor()
         
         # Insert vote
-        cursor.execute("INSERT INTO request_votes (request_id, user_id) VALUES (?, ?)", (request_id, user_id))
+        cursor.execute("INSERT INTO request_votes (request_id, user_id) VALUES (%s, %s)", (request_id, user_id))
         
         # Get current vote count
-        votes = db.execute("SELECT COUNT(*) FROM request_votes WHERE request_id = ?", (request_id,)).fetchone()[0]
+        votes = db.execute("SELECT COUNT(*) FROM request_votes WHERE request_id = %s", (request_id,)).fetchone()[0]
         
         # Update votes count in plant_requests
-        cursor.execute("UPDATE plant_requests SET votes_count = ? WHERE request_id = ?", (votes, request_id))
+        cursor.execute("UPDATE plant_requests SET votes_count = %s WHERE request_id = %s", (votes, request_id))
         
         # Check graduation
         if votes >= 3:
@@ -1495,24 +1495,24 @@ def vote_plant_request(request_id):
             # Insert into plant_library
             cursor.execute("""
                 INSERT INTO plant_library (plant_name, botanical_name, care_level, sunlight, watering, description, category, image)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """, (req['plant_name'], req['botanical_name'], req['care_level'], req['sunlight'], req['watering'], req['description'], req['category'], img))
             
             # Update request status to Approved
-            cursor.execute("UPDATE plant_requests SET status = 'Approved' WHERE request_id = ?", (request_id,))
+            cursor.execute("UPDATE plant_requests SET status = 'Approved' WHERE request_id = %s", (request_id,))
             
             # Notify requester
             now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             cursor.execute("""
                 INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-                VALUES (?, NULL, 'Plant Catalog Graduation! 🎓', ?, 'success', 0, ?)
+                VALUES (%s, NULL, 'Plant Catalog Graduation! 🎓', %s, 'success', 0, %s)
             """, (req['user_id'], f"Congratulations! Your suggested plant '{req['plant_name']}' has been approved by the community and added to the library catalog.", now_str))
             
             # Notify the current voter (if not the requester)
             if user_id != req['user_id']:
                 cursor.execute("""
                     INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-                    VALUES (?, NULL, 'Vote Graduated a Plant! 🌱', ?, 'success', 0, ?)
+                    VALUES (%s, NULL, 'Vote Graduated a Plant! 🌱', %s, 'success', 0, %s)
                 """, (user_id, f"Thank you! Your vote helped graduate '{req['plant_name']}' into the main library catalog.", now_str))
                 
             db.commit()
@@ -1543,7 +1543,7 @@ def watering():
     # Summary cards calculations
     due_today_count = db.execute("""
         SELECT COUNT(*) FROM my_plants 
-        WHERE user_id = ? AND next_watering_date <= ?
+        WHERE user_id = %s AND next_watering_date <= %s
     """, (user_id, today_str)).fetchone()[0]
     
     # Due this week (between tomorrow and 7 days from now)
@@ -1554,13 +1554,13 @@ def watering():
     
     due_this_week_count = db.execute("""
         SELECT COUNT(*) FROM my_plants 
-        WHERE user_id = ? AND next_watering_date BETWEEN ? AND ?
+        WHERE user_id = %s AND next_watering_date BETWEEN %s AND %s
     """, (user_id, tomorrow_str, seven_days_later_str)).fetchone()[0]
     
     # Next plant to water (the closest future date)
     next_to_water = db.execute("""
         SELECT plant_name, next_watering_date FROM my_plants
-        WHERE user_id = ? AND next_watering_date > ?
+        WHERE user_id = %s AND next_watering_date > %s
         ORDER BY next_watering_date ASC LIMIT 1
     """, (user_id, today_str)).fetchone()
     
@@ -1581,28 +1581,28 @@ def watering():
     completed_today_count = db.execute("""
         SELECT COUNT(DISTINCT s.plant_id) FROM watering_schedule s
         JOIN my_plants p ON s.plant_id = p.plant_id
-        WHERE p.user_id = ? AND s.status = 'Completed' AND s.watering_date = ?
+        WHERE p.user_id = %s AND s.status = 'Completed' AND s.watering_date = %s
     """, (user_id, today_str)).fetchone()[0]
     
     # Fetch lists for tabs
     # Today Group: overdue or due today
     today_tasks = db.execute("""
         SELECT * FROM my_plants 
-        WHERE user_id = ? AND next_watering_date <= ?
+        WHERE user_id = %s AND next_watering_date <= %s
         ORDER BY next_watering_date ASC
     """, (user_id, today_str)).fetchall()
     
     # This Week Group: next_watering_date between tomorrow and 7 days later
     week_tasks = db.execute("""
         SELECT * FROM my_plants 
-        WHERE user_id = ? AND next_watering_date BETWEEN ? AND ?
+        WHERE user_id = %s AND next_watering_date BETWEEN %s AND %s
         ORDER BY next_watering_date ASC
     """, (user_id, tomorrow_str, seven_days_later_str)).fetchall()
     
     # Upcoming: next_watering_date > 7 days later
     upcoming_tasks = db.execute("""
         SELECT * FROM my_plants 
-        WHERE user_id = ? AND next_watering_date > ?
+        WHERE user_id = %s AND next_watering_date > %s
         ORDER BY next_watering_date ASC
     """, (user_id, seven_days_later_str)).fetchall()
     
@@ -1625,7 +1625,7 @@ def mark_as_watered(plant_id):
     user_id = session['user_id']
     
     # Authenticate ownership
-    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = ? AND user_id = ?", (plant_id, user_id)).fetchone()
+    plant = db.execute("SELECT * FROM my_plants WHERE plant_id = %s AND user_id = %s", (plant_id, user_id)).fetchone()
     if not plant:
         return jsonify({'success': False, 'message': 'Plant not found.'}), 404
         
@@ -1638,33 +1638,33 @@ def mark_as_watered(plant_id):
         # 1. Update plant record
         cursor.execute("""
             UPDATE my_plants
-            SET last_watered_date = ?, next_watering_date = ?, status = 'Healthy'
-            WHERE plant_id = ?
+            SET last_watered_date = %s, next_watering_date = %s, status = 'Healthy'
+            WHERE plant_id = %s
         """, (today_str, next_watering_date, plant_id))
         
         # 2. Mark previous pending tasks as completed
         cursor.execute("""
             UPDATE watering_schedule
             SET status = 'Completed'
-            WHERE plant_id = ? AND status = 'Pending'
+            WHERE plant_id = %s AND status = 'Pending'
         """, (plant_id,))
         
         # Insert a log of today's completed task
         cursor.execute("""
             INSERT INTO watering_schedule (plant_id, watering_date, status)
-            VALUES (?, ?, 'Completed')
+            VALUES (%s, %s, 'Completed')
         """, (plant_id, today_str))
         
         # 3. Insert new pending schedule task for next date
         cursor.execute("""
             INSERT INTO watering_schedule (plant_id, watering_date, status)
-            VALUES (?, ?, 'Pending')
+            VALUES (%s, %s, 'Pending')
         """, (plant_id, next_watering_date))
         
         # 4. Write automatic journal log
         cursor.execute("""
             INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (user_id, plant_id, f"Watered {plant['plant_name']}", 
               f"Conducted routine watering. Plant is showing healthy progress.", 
               json.dumps([]), 'Care', datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
@@ -1673,13 +1673,13 @@ def mark_as_watered(plant_id):
         cursor.execute("""
             UPDATE notifications 
             SET is_read = 1 
-            WHERE user_id = ? AND is_read = 0 AND category = 'watering' AND message LIKE ?
+            WHERE user_id = %s AND is_read = 0 AND category = 'watering' AND message LIKE %s
         """, (user_id, f"%{plant['plant_name']}%"))
         
         # 6. Insert success notification for watering completion
         cursor.execute("""
             INSERT INTO notifications (user_id, plant_id, title, message, category, is_read, created_at)
-            VALUES (?, ?, ?, ?, 'success', 0, ?)
+            VALUES (%s, %s, %s, %s, 'success', 0, %s)
         """, (user_id, plant_id, 'Watering Completed!', 
               f"You successfully watered {plant['plant_name']}. Next watering is scheduled for {format_date_str(next_watering_date)}.", 
               datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
@@ -1731,7 +1731,7 @@ def journal():
             cursor = db.cursor()
             cursor.execute("""
                 INSERT INTO garden_journal (user_id, plant_id, title, note, image, category, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, (user_id, plant_id, title, note, json.dumps(uploaded_photos), category, datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
             db.commit()
             flash('Added new journal entry!', 'success')
@@ -1747,19 +1747,19 @@ def journal():
     selected_category = request.args.get('category', 'All Categories')
     
     # Build filter queries
-    query = "SELECT j.*, p.plant_name, p.species, p.image as plant_image FROM garden_journal j LEFT JOIN my_plants p ON j.plant_id = p.plant_id WHERE j.user_id = ?"
+    query = "SELECT j.*, p.plant_name, p.species, p.image as plant_image FROM garden_journal j LEFT JOIN my_plants p ON j.plant_id = p.plant_id WHERE j.user_id = %s"
     params = [user_id]
     
     if search_query:
-        query += " AND (j.title LIKE ? OR j.note LIKE ? OR p.plant_name LIKE ?)"
+        query += " AND (j.title LIKE %s OR j.note LIKE %s OR p.plant_name LIKE %s)"
         params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%"])
         
     if selected_plant != 'All Plants':
-        query += " AND j.plant_id = ?"
+        query += " AND j.plant_id = %s"
         params.append(int(selected_plant))
         
     if selected_category != 'All Categories':
-        query += " AND j.category = ?"
+        query += " AND j.category = %s"
         params.append(selected_category)
         
     query += " ORDER BY j.created_at DESC"
@@ -1789,16 +1789,16 @@ def journal():
     end_num = min(end_index, all_entries_count)
     
     # Fetch user plants for filters and add dropdowns
-    plants = db.execute("SELECT plant_id, plant_name FROM my_plants WHERE user_id = ? ORDER BY plant_name ASC", (user_id,)).fetchall()
+    plants = db.execute("SELECT plant_id, plant_name FROM my_plants WHERE user_id = %s ORDER BY plant_name ASC", (user_id,)).fetchall()
     
     # Statistics cards
-    total_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
-    this_month_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND created_at >= ?", 
+    total_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s", (user_id,)).fetchone()[0]
+    this_month_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND created_at >= %s", 
                                     (user_id, datetime.now().replace(day=1).strftime('%Y-%m-%d'))).fetchone()[0]
-    plants_tracked = db.execute("SELECT COUNT(DISTINCT plant_id) FROM garden_journal WHERE user_id = ? AND plant_id IS NOT NULL", (user_id,)).fetchone()[0]
+    plants_tracked = db.execute("SELECT COUNT(DISTINCT plant_id) FROM garden_journal WHERE user_id = %s AND plant_id IS NOT NULL", (user_id,)).fetchone()[0]
     
     # Count photos
-    all_journals = db.execute("SELECT image FROM garden_journal WHERE user_id = ?", (user_id,)).fetchall()
+    all_journals = db.execute("SELECT image FROM garden_journal WHERE user_id = %s", (user_id,)).fetchall()
     photos_count = 0
     for j_row in all_journals:
         if j_row['image']:
@@ -1823,7 +1823,7 @@ def journal():
             SELECT j.*, p.plant_name, p.species, p.image as plant_image, p.status as plant_status, p.last_watered_date, p.next_watering_date, p.location
             FROM garden_journal j 
             LEFT JOIN my_plants p ON j.plant_id = p.plant_id 
-            WHERE j.journal_id = ? AND j.user_id = ?
+            WHERE j.journal_id = %s AND j.user_id = %s
         """, (int(selected_entry_id), user_id)).fetchone()
         
     if not selected_entry and all_filtered_entries:
@@ -1832,7 +1832,7 @@ def journal():
             SELECT j.*, p.plant_name, p.species, p.image as plant_image, p.status as plant_status, p.last_watered_date, p.next_watering_date, p.location
             FROM garden_journal j 
             LEFT JOIN my_plants p ON j.plant_id = p.plant_id 
-            WHERE j.journal_id = ? AND j.user_id = ?
+            WHERE j.journal_id = %s AND j.user_id = %s
         """, (all_filtered_entries[0]['journal_id'], user_id)).fetchone()
 
     selected_entry_photos = []
@@ -1854,14 +1854,14 @@ def delete_journal(journal_id):
     db = get_db()
     user_id = session['user_id']
     
-    entry = db.execute("SELECT * FROM garden_journal WHERE journal_id = ? AND user_id = ?", (journal_id, user_id)).fetchone()
+    entry = db.execute("SELECT * FROM garden_journal WHERE journal_id = %s AND user_id = %s", (journal_id, user_id)).fetchone()
     if not entry:
         flash('Journal entry not found.', 'error')
         return redirect(url_for('journal'))
         
     try:
         cursor = db.cursor()
-        cursor.execute("DELETE FROM garden_journal WHERE journal_id = ? AND user_id = ?", (journal_id, user_id))
+        cursor.execute("DELETE FROM garden_journal WHERE journal_id = %s AND user_id = %s", (journal_id, user_id))
         db.commit()
         flash('Journal entry deleted.', 'success')
     except Exception as e:
@@ -1876,7 +1876,7 @@ def edit_journal(journal_id):
     db = get_db()
     user_id = session['user_id']
     
-    entry = db.execute("SELECT * FROM garden_journal WHERE journal_id = ? AND user_id = ?", (journal_id, user_id)).fetchone()
+    entry = db.execute("SELECT * FROM garden_journal WHERE journal_id = %s AND user_id = %s", (journal_id, user_id)).fetchone()
     if not entry:
         flash('Journal entry not found.', 'error')
         return redirect(url_for('journal'))
@@ -1914,8 +1914,8 @@ def edit_journal(journal_id):
         cursor = db.cursor()
         cursor.execute("""
             UPDATE garden_journal
-            SET plant_id = ?, title = ?, note = ?, image = ?, category = ?
-            WHERE journal_id = ? AND user_id = ?
+            SET plant_id = %s, title = %s, note = %s, image = %s, category = %s
+            WHERE journal_id = %s AND user_id = %s
         """, (plant_id, title, note, json.dumps(existing_photos), category, journal_id, user_id))
         db.commit()
         flash('Updated journal entry successfully!', 'success')
@@ -1932,7 +1932,7 @@ def edit_journal(journal_id):
 def profile():
     db = get_db()
     user_id = session['user_id']
-    existing_user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    existing_user = db.execute("SELECT * FROM users WHERE user_id = %s", (user_id,)).fetchone()
     
     if request.method == 'POST':
         form_type = request.form.get('form_type', 'all')
@@ -1973,14 +1973,14 @@ def profile():
             if profile_img:
                 cursor.execute("""
                     UPDATE users
-                    SET full_name = ?, email = ?, bio = ?, phone = ?, location = ?, timezone = ?, preferences = ?, profile_image = ?
-                    WHERE user_id = ?
+                    SET full_name = %s, email = %s, bio = %s, phone = %s, location = %s, timezone = %s, preferences = %s, profile_image = %s
+                    WHERE user_id = %s
                 """, (full_name, email, bio, phone, location, timezone, json.dumps(existing_pref), profile_img, user_id))
             else:
                 cursor.execute("""
                     UPDATE users
-                    SET full_name = ?, email = ?, bio = ?, phone = ?, location = ?, timezone = ?, preferences = ?
-                    WHERE user_id = ?
+                    SET full_name = %s, email = %s, bio = %s, phone = %s, location = %s, timezone = %s, preferences = %s
+                    WHERE user_id = %s
                 """, (full_name, email, bio, phone, location, timezone, json.dumps(existing_pref), user_id))
                 
             db.commit()
@@ -1996,12 +1996,12 @@ def profile():
     month_start, month_end = get_month_range()
 
     # Get achievements and task counts
-    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
-    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
+    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s", (user_id,)).fetchone()[0]
     journals_this_month = db.execute("""
         SELECT COUNT(*)
         FROM garden_journal
-        WHERE user_id = ? AND date(created_at) BETWEEN ? AND ?
+        WHERE user_id = %s AND created_at::date BETWEEN %s AND %s
     """, (user_id, month_start, month_end)).fetchone()[0]
     completed_tasks_total = get_watering_action_count(db, user_id)
     completed_tasks_month = get_watering_action_count(db, user_id, month_start, month_end)
@@ -2047,21 +2047,21 @@ def stats_dashboard():
     db = get_db()
     user_id = session['user_id']
     
-    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
-    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
+    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s", (user_id,)).fetchone()[0]
     completed_tasks = get_watering_action_count(db, user_id)
     
     # Health distribution
-    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND (status = 'Healthy' OR status IS NULL)", (user_id,)).fetchone()[0]
-    needs_water_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Water'", (user_id,)).fetchone()[0]
-    attention_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
+    healthy_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND (status = 'Healthy' OR status IS NULL)", (user_id,)).fetchone()[0]
+    needs_water_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Water'", (user_id,)).fetchone()[0]
+    attention_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Attention'", (user_id,)).fetchone()[0]
     
     # Journal categories breakdown
-    care_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Care'", (user_id,)).fetchone()[0]
-    feeding_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Feeding'", (user_id,)).fetchone()[0]
-    obs_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Observation'", (user_id,)).fetchone()[0]
-    milestone_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Milestone'", (user_id,)).fetchone()[0]
-    repotting_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ? AND category = 'Repotting'", (user_id,)).fetchone()[0]
+    care_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND category = 'Care'", (user_id,)).fetchone()[0]
+    feeding_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND category = 'Feeding'", (user_id,)).fetchone()[0]
+    obs_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND category = 'Observation'", (user_id,)).fetchone()[0]
+    milestone_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND category = 'Milestone'", (user_id,)).fetchone()[0]
+    repotting_entries = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s AND category = 'Repotting'", (user_id,)).fetchone()[0]
 
     # Recent activity log and activity metrics
     recent_activities = get_recent_care_activities(db, user_id)
@@ -2107,10 +2107,10 @@ def stats_dashboard():
 def settings():
     db = get_db()
     user_id = session['user_id']
-    user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    user = db.execute("SELECT * FROM users WHERE user_id = %s", (user_id,)).fetchone()
     
-    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = ?", (user_id,)).fetchone()[0]
-    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = ?", (user_id,)).fetchone()[0]
+    total_plants = db.execute("SELECT COUNT(*) FROM my_plants WHERE user_id = %s", (user_id,)).fetchone()[0]
+    total_journals = db.execute("SELECT COUNT(*) FROM garden_journal WHERE user_id = %s", (user_id,)).fetchone()[0]
     
     backup_stats = {
         'total_plants': total_plants,
@@ -2126,7 +2126,7 @@ def toggle_theme():
     db = get_db()
     user_id = session['user_id']
     
-    user = db.execute("SELECT preferences FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    user = db.execute("SELECT preferences FROM users WHERE user_id = %s", (user_id,)).fetchone()
     try:
         preferences = json.loads(user['preferences']) if user['preferences'] else {}
     except Exception:
@@ -2137,7 +2137,7 @@ def toggle_theme():
     
     try:
         cursor = db.cursor()
-        cursor.execute("UPDATE users SET preferences = ? WHERE user_id = ?", (json.dumps(preferences), user_id))
+        cursor.execute("UPDATE users SET preferences = %s WHERE user_id = %s", (json.dumps(preferences), user_id))
         db.commit()
         return jsonify({'success': True, 'dark_mode': preferences['dark_mode']})
     except Exception as e:
@@ -2150,7 +2150,7 @@ def update_settings_preferences():
     db = get_db()
     user_id = session['user_id']
     
-    user = db.execute("SELECT preferences FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    user = db.execute("SELECT preferences FROM users WHERE user_id = %s", (user_id,)).fetchone()
     try:
         preferences = json.loads(user['preferences']) if user['preferences'] else {}
     except Exception:
@@ -2178,7 +2178,7 @@ def update_settings_preferences():
         
     try:
         cursor = db.cursor()
-        cursor.execute("UPDATE users SET preferences = ? WHERE user_id = ?", (json.dumps(preferences), user_id))
+        cursor.execute("UPDATE users SET preferences = %s WHERE user_id = %s", (json.dumps(preferences), user_id))
         db.commit()
         flash('Settings updated successfully!', 'success')
     except Exception as e:
@@ -2193,8 +2193,8 @@ def export_user_data():
     db = get_db()
     user_id = session['user_id']
     
-    plants = [dict(row) for row in db.execute("SELECT * FROM my_plants WHERE user_id = ?", (user_id,)).fetchall()]
-    journals = [dict(row) for row in db.execute("SELECT * FROM garden_journal WHERE user_id = ?", (user_id,)).fetchall()]
+    plants = [dict(row) for row in db.execute("SELECT * FROM my_plants WHERE user_id = %s", (user_id,)).fetchall()]
+    journals = [dict(row) for row in db.execute("SELECT * FROM garden_journal WHERE user_id = %s", (user_id,)).fetchall()]
     
     backup_data = {
         'export_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
@@ -2229,7 +2229,7 @@ def change_password():
         flash('New passwords do not match.', 'error')
         return redirect(url_for('settings'))
         
-    user = db.execute("SELECT password FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    user = db.execute("SELECT password FROM users WHERE user_id = %s", (user_id,)).fetchone()
     if not check_password_hash(user['password'], current_pw):
         flash('Current password is incorrect.', 'error')
         return redirect(url_for('settings'))
@@ -2237,7 +2237,7 @@ def change_password():
     try:
         hashed = generate_password_hash(new_pw)
         cursor = db.cursor()
-        cursor.execute("UPDATE users SET password = ? WHERE user_id = ?", (hashed, user_id))
+        cursor.execute("UPDATE users SET password = %s WHERE user_id = %s", (hashed, user_id))
         db.commit()
         flash('Password changed successfully!', 'success')
     except Exception as e:
@@ -2261,14 +2261,14 @@ def get_notifications():
         # Fetch current (unread) notifications
         unread_rows = db.execute("""
             SELECT * FROM notifications 
-            WHERE user_id = ? AND is_read = 0 
+            WHERE user_id = %s AND is_read = 0 
             ORDER BY created_at DESC
         """, (user_id,)).fetchall()
         
         # Fetch recent (read) notifications
         read_rows = db.execute("""
             SELECT * FROM notifications 
-            WHERE user_id = ? AND is_read = 1 
+            WHERE user_id = %s AND is_read = 1 
             ORDER BY created_at DESC 
             LIMIT 10
         """, (user_id,)).fetchall()
@@ -2293,7 +2293,7 @@ def mark_notification_read(notification_id):
         db.execute("""
             UPDATE notifications 
             SET is_read = 1 
-            WHERE notification_id = ? AND user_id = ?
+            WHERE notification_id = %s AND user_id = %s
         """, (notification_id, user_id))
         db.commit()
         return jsonify({'success': True})
@@ -2310,7 +2310,7 @@ def mark_all_notifications_read():
         db.execute("""
             UPDATE notifications 
             SET is_read = 1 
-            WHERE user_id = ? AND is_read = 0
+            WHERE user_id = %s AND is_read = 0
         """, (user_id,))
         db.commit()
         return jsonify({'success': True})
@@ -2330,18 +2330,18 @@ def get_plant_health_stats():
     
     if filter_val == 'month':
         start_of_month = datetime.now().replace(day=1).strftime('%Y-%m-%d')
-        query_suffix = " AND date_added >= ?"
+        query_suffix = " AND date_added >= %s"
         params.append(start_of_month)
     elif filter_val == 'week':
         start_of_week = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
-        query_suffix = " AND date_added >= ?"
+        query_suffix = " AND date_added >= %s"
         params.append(start_of_week)
         
     try:
-        total = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = ?{query_suffix}", params).fetchone()[0]
-        healthy = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Healthy'{query_suffix}", params).fetchone()[0]
-        needs_water = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Water'{query_suffix}", params).fetchone()[0]
-        needs_attention = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = ? AND status = 'Needs Attention'{query_suffix}", params).fetchone()[0]
+        total = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = %s{query_suffix}", params).fetchone()[0]
+        healthy = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Healthy'{query_suffix}", params).fetchone()[0]
+        needs_water = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Water'{query_suffix}", params).fetchone()[0]
+        needs_attention = db.execute(f"SELECT COUNT(*) FROM my_plants WHERE user_id = %s AND status = 'Needs Attention'{query_suffix}", params).fetchone()[0]
         
         return jsonify({
             'success': True,
@@ -2373,7 +2373,7 @@ def forgot_password():
             
         # 2. Validate Email exists in database
         db = get_db()
-        user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        user = db.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
         if not user:
             flash('Email address not found.', 'error')
             return redirect(url_for('forgot_password'))
@@ -2387,8 +2387,11 @@ def forgot_password():
         try:
             cursor = db.cursor()
             cursor.execute("""
-                INSERT OR REPLACE INTO password_resets (email, token, expires_at)
-                VALUES (?, ?, ?)
+                INSERT INTO password_resets (email, token, expires_at)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (email) DO UPDATE
+                SET token = EXCLUDED.token,
+                    expires_at = EXCLUDED.expires_at
             """, (email, token, expires_at))
             db.commit()
         except Exception as e:
@@ -2471,7 +2474,7 @@ def reset_password(token):
     db = get_db()
     
     # 1. Look up token in database
-    row = db.execute("SELECT * FROM password_resets WHERE token = ?", (token,)).fetchone()
+    row = db.execute("SELECT * FROM password_resets WHERE token = %s", (token,)).fetchone()
     if not row:
         flash('Invalid or expired reset link.', 'error')
         return redirect(url_for('login'))
@@ -2482,7 +2485,7 @@ def reset_password(token):
         expires = datetime.strptime(expires_str, '%Y-%m-%d %H:%M:%S')
         if datetime.now() > expires:
             # Clean up expired token
-            db.execute("DELETE FROM password_resets WHERE token = ?", (token,))
+            db.execute("DELETE FROM password_resets WHERE token = %s", (token,))
             db.commit()
             flash('Reset link has expired. Please request a new one.', 'error')
             return redirect(url_for('forgot_password'))
@@ -2508,9 +2511,9 @@ def reset_password(token):
         hashed_password = generate_password_hash(password)
         try:
             cursor = db.cursor()
-            cursor.execute("UPDATE users SET password = ? WHERE email = ?", (hashed_password, email))
+            cursor.execute("UPDATE users SET password = %s WHERE email = %s", (hashed_password, email))
             # Delete token so it cannot be reused
-            cursor.execute("DELETE FROM password_resets WHERE token = ?", (token,))
+            cursor.execute("DELETE FROM password_resets WHERE token = %s", (token,))
             db.commit()
             flash('Your password has been reset successfully! Please login with your new password.', 'success')
             return redirect(url_for('login'))
